@@ -204,8 +204,8 @@ const Chat = () => {
       </ResizablePanel>
       <ResizableHandle withHandle />
       <ResizablePanel defaultSize={75}>
-        <div className="flex flex-col h-full">
-          <Card className="flex-1 flex flex-col m-4">
+        <div className="flex flex-col h-full p-4">
+          <Card className="flex-1 flex flex-col overflow-hidden">
             <CardContent className="flex-1 p-6 space-y-4 overflow-y-auto">
               {loading ? (
                 <div className="flex justify-center items-center h-full">
@@ -256,7 +256,7 @@ const Chat = () => {
                 </>
               )}
             </CardContent>
-            <div className="p-4 border-t">
+            <div className="p-4 border-t flex-shrink-0">
               <form onSubmit={handleSendMessage} className="flex items-center gap-2">
                 <Input
                   value={newMessage}
