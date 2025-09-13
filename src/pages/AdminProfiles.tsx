@@ -8,7 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { showSuccess, showError } from '@/utils/toast';
-import { Loader2, Pencil, User as UserIcon } from 'lucide-react';
+import { Loader2, Pencil, User as UserIcon, Ban, CheckCircle2 } from 'lucide-react';
 import type { User as SupabaseUser } from '@supabase/supabase-js';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 
@@ -21,6 +21,8 @@ interface ClientProfile {
   is_admin: boolean;
   nivel_dificuldade: string;
   nota_avaliacao: number;
+  data_criacao: string;
+  bloqueado: boolean;
 }
 
 const AdminProfiles = () => {
@@ -37,6 +39,7 @@ const AdminProfiles = () => {
   const [editIsAdmin, setEditIsAdmin] = useState(false);
   const [editNivelDificuldade, setEditNivelDificuldade] = useState('');
   const [editNotaAvaliacao, setEditNotaAvaliacao] = useState(0);
+  const [editBloqueado, setEditBloqueado] = useState(false);
 
   const fetchProfiles = useCallback(async () => {
     setLoading(true);
@@ -87,6 +90,7 @@ const AdminProfiles = () => {
     setEditIsAdmin(profile.is_admin);
     setEditNivelDificuldade(profile.nivel_dificuldade);
     setEditNotaAvaliacao(profile.nota_avaliacao);
+    setEditBloqueado(profile.bloqueado);
   };
 
   const handleUpdateProfile = async (e: React.FormEvent) => {
@@ -102,6 +106,7 @@ const AdminProfiles = () => {
         is_admin: editIsAdmin,
         nivel_dificuldade: editNivelDificuldade,
         nota_avaliacao: editNotaAvaliacao,
+        bloqueado: editBloqueado,
       })
       .eq('id', editingProfile.id);
 
@@ -111,6 +116,23 @@ const AdminProfiles = () => {
     } else {
       showSuccess('Perfil atualizado com sucesso!');
       setEditingProfile(null);
+      fetchProfiles();
+    }
+    setIsSubmitting(false);
+  };
+
+  const handleToggleBlock = async (profileId: string, currentStatus: boolean) => {
+    setIsSubmitting(true);
+    const { error } = await supabase
+      .from('cliente')
+      .update({ bloqueado: !currentStatus })
+      .eq('id', profileId);
+
+    if (error) {
+      showError(`Erro ao ${currentStatus ? 'desbloquear' : 'bloquear'} usuário: ${error.message}`);
+      console.error('Toggle block error:', error);
+    } else {
+      showSuccess(`Usuário ${currentStatus ? 'desbloqueado' : 'bloqueado'} com sucesso!`);
       fetchProfiles();
     }
     setIsSubmitting(false);
@@ -142,6 +164,8 @@ const AdminProfiles = () => {
                   <TableHead>Admin</TableHead>
                   <TableHead>Nível</TableHead>
                   <TableHead>Nota</TableHead>
+                  <TableHead>Criado em</TableHead>
+                  <TableHead>Bloqueado</TableHead>
                   <TableHead className="text-right">Ações</TableHead>
                 </TableRow>
               </TableHeader>
@@ -154,9 +178,23 @@ const AdminProfiles = () => {
                     <TableCell>{profile.is_admin ? 'Sim' : 'Não'}</TableCell>
                     <TableCell>{profile.nivel_dificuldade}</TableCell>
                     <TableCell>{profile.nota_avaliacao.toFixed(2)}</TableCell>
-                    <TableCell className="text-right">
+                    <TableCell>{new Date(profile.data_criacao).toLocaleDateString('pt-BR')}</TableCell>
+                    <TableCell>{profile.bloqueado ? 'Sim' : 'Não'}</TableCell>
+                    <TableCell className="text-right space-x-1">
                       <Button variant="ghost" size="icon" onClick={() => handleEditClick(profile)}>
                         <Pencil className="h-4 w-4 text-blue-500" />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => handleToggleBlock(profile.id, profile.bloqueado)}
+                        disabled={isSubmitting}
+                      >
+                        {profile.bloqueado ? (
+                          <CheckCircle2 className="h-4 w-4 text-green-500" />
+                        ) : (
+                          <Ban className="h-4 w-4 text-red-500" />
+                        )}
                       </Button>
                     </TableCell>
                   </TableRow>
@@ -202,6 +240,14 @@ const AdminProfiles = () => {
               <div className="space-y-2">
                 <Label htmlFor="edit-nota-avaliacao">Nota de Avaliação</Label>
                 <Input id="edit-nota-avaliacao" type="number" step="0.01" value={editNotaAvaliacao} onChange={(e) => setEditNotaAvaliacao(parseFloat(e.target.value))} />
+              </div>
+              <div className="flex items-center space-x-2">
+                <Switch
+                  id="edit-bloqueado"
+                  checked={editBloqueado}
+                  onCheckedChange={setEditBloqueado}
+                />
+                <Label htmlFor="edit-bloqueado">Bloqueado</Label>
               </div>
               <DialogFooter>
                 <Button type="button" variant="outline" onClick={() => setEditingProfile(null)}>Cancelar</Button>
