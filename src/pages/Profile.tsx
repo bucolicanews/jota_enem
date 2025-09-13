@@ -14,6 +14,7 @@ const Profile = () => {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
   const [nome, setNome] = useState('');
+  const [apelido, setApelido] = useState('');
   const [avatarUrl, setAvatarUrl] = useState('');
 
   useEffect(() => {
@@ -27,7 +28,7 @@ const Profile = () => {
 
       const { data: profile, error } = await supabase
         .from('cliente')
-        .select('nome, avatar_url')
+        .select('nome, apelido, avatar_url')
         .eq('id', user.id)
         .single();
 
@@ -36,6 +37,7 @@ const Profile = () => {
         console.error('Error fetching profile:', error);
       } else if (profile) {
         setNome(profile.nome || '');
+        setApelido(profile.apelido || '');
         setAvatarUrl(profile.avatar_url || '');
       }
       setLoading(false);
@@ -50,7 +52,7 @@ const Profile = () => {
 
     const { error } = await supabase
       .from('cliente')
-      .update({ nome, avatar_url: avatarUrl })
+      .update({ nome, apelido, avatar_url: avatarUrl })
       .eq('id', user.id);
 
     if (error) {
@@ -70,7 +72,7 @@ const Profile = () => {
       <Card className="w-full max-w-md">
         <CardHeader>
           <CardTitle className="text-2xl">Meu Perfil</CardTitle>
-          <CardDescription>Atualize suas informações pessoais.</CardDescription>
+          <CardDescription>Atualize suas informações pessoais e de chat.</CardDescription>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleUpdateProfile} className="space-y-6">
@@ -79,13 +81,23 @@ const Profile = () => {
               <Input id="email" type="email" value={user?.email || ''} disabled />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="nome">Nome</Label>
+              <Label htmlFor="nome">Nome Completo</Label>
               <Input
                 id="nome"
                 type="text"
                 value={nome}
                 onChange={(e) => setNome(e.target.value)}
                 placeholder="Seu nome completo"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="apelido">Apelido (para o chat)</Label>
+              <Input
+                id="apelido"
+                type="text"
+                value={apelido}
+                onChange={(e) => setApelido(e.target.value)}
+                placeholder="Como você quer ser chamado no chat"
               />
             </div>
             <div className="space-y-2">

@@ -12,6 +12,7 @@ import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@/componen
 interface Profile {
   id: string;
   nome: string | null;
+  apelido: string | null;
   avatar_url: string | null;
 }
 
@@ -25,7 +26,7 @@ interface Message {
 
 interface OnlineUser {
   id: string;
-  nome: string;
+  displayName: string;
   avatar_url: string;
 }
 
@@ -57,7 +58,7 @@ const Chat = () => {
 
       const { data: profileData, error: profileError } = await supabase
         .from('cliente')
-        .select('id, nome, avatar_url')
+        .select('id, nome, apelido, avatar_url')
         .eq('id', user.id)
         .single();
 
@@ -70,7 +71,7 @@ const Chat = () => {
 
       const { data: initialMessages, error: messagesError } = await supabase
         .from('messages')
-        .select('*, cliente ( id, nome, avatar_url )')
+        .select('*, cliente ( id, nome, apelido, avatar_url )')
         .order('created_at', { ascending: true });
 
       if (messagesError) {
@@ -114,7 +115,7 @@ const Chat = () => {
         async (payload) => {
           const { data: newMessageWithProfile, error } = await supabase
             .from('messages')
-            .select('*, cliente ( id, nome, avatar_url )')
+            .select('*, cliente ( id, nome, apelido, avatar_url )')
             .eq('id', payload.new.id)
             .single();
           
@@ -129,7 +130,7 @@ const Chat = () => {
         if (status === 'SUBSCRIBED') {
           await channel.track({ 
             id: profile.id, 
-            nome: profile.nome || 'Aluno', 
+            displayName: profile.apelido || profile.nome || 'Aluno', 
             avatar_url: profile.avatar_url || '' 
           });
         }
@@ -175,11 +176,11 @@ const Chat = () => {
               {onlineUsers.map(u => (
                 <div key={u.id} className="flex items-center gap-3 p-2 rounded-md hover:bg-gray-200">
                   <Avatar className="relative">
-                    <AvatarImage src={u.avatar_url} alt={u.nome} />
-                    <AvatarFallback>{getInitials(u.nome)}</AvatarFallback>
+                    <AvatarImage src={u.avatar_url} alt={u.displayName} />
+                    <AvatarFallback>{getInitials(u.displayName)}</AvatarFallback>
                     <span className="absolute bottom-0 right-0 block h-3 w-3 rounded-full bg-green-500 ring-2 ring-white" />
                   </Avatar>
-                  <span className="font-medium">{u.nome}</span>
+                  <span className="font-medium">{u.displayName}</span>
                 </div>
               ))}
             </div>
@@ -203,40 +204,43 @@ const Chat = () => {
                   </div>
                 ) : (
                   <>
-                    {messages.map((message) => (
-                      <div
-                        key={message.id}
-                        className={`flex items-start gap-3 ${message.user_id === user?.id ? 'justify-end' : ''}`}
-                      >
-                        {message.user_id !== user?.id && (
-                          <Avatar>
-                            <AvatarImage src={message.cliente?.avatar_url || ''} alt={message.cliente?.nome || 'Avatar'} />
-                            <AvatarFallback>{getInitials(message.cliente?.nome)}</AvatarFallback>
-                          </Avatar>
-                        )}
-                        <div className={`flex flex-col ${message.user_id === user?.id ? 'items-end' : 'items-start'}`}>
-                          <div
-                            className={`rounded-lg px-4 py-2 max-w-xs md:max-w-md ${
-                              message.user_id === user?.id
-                                ? 'bg-blue-500 text-white'
-                                : 'bg-gray-200 text-gray-800'
-                            }`}
-                          >
-                            <p className="text-sm font-semibold mb-1">{message.cliente?.nome || 'Aluno'}</p>
-                            <p>{message.content}</p>
+                    {messages.map((message) => {
+                      const displayName = message.cliente?.apelido || message.cliente?.nome || 'Aluno';
+                      return (
+                        <div
+                          key={message.id}
+                          className={`flex items-start gap-3 ${message.user_id === user?.id ? 'justify-end' : ''}`}
+                        >
+                          {message.user_id !== user?.id && (
+                            <Avatar>
+                              <AvatarImage src={message.cliente?.avatar_url || ''} alt={displayName} />
+                              <AvatarFallback>{getInitials(displayName)}</AvatarFallback>
+                            </Avatar>
+                          )}
+                          <div className={`flex flex-col ${message.user_id === user?.id ? 'items-end' : 'items-start'}`}>
+                            <div
+                              className={`rounded-lg px-4 py-2 max-w-xs md:max-w-md ${
+                                message.user_id === user?.id
+                                  ? 'bg-blue-500 text-white'
+                                  : 'bg-gray-200 text-gray-800'
+                              }`}
+                            >
+                              <p className="text-sm font-semibold mb-1">{displayName}</p>
+                              <p>{message.content}</p>
+                            </div>
+                            <span className="text-xs text-gray-500 mt-1">
+                              {new Date(message.created_at).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}
+                            </span>
                           </div>
-                          <span className="text-xs text-gray-500 mt-1">
-                            {new Date(message.created_at).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}
-                          </span>
+                          {message.user_id === user?.id && (
+                            <Avatar>
+                              <AvatarImage src={profile?.avatar_url || ''} alt={profile?.apelido || profile?.nome || ''} />
+                              <AvatarFallback>{getInitials(profile?.apelido || profile?.nome)}</AvatarFallback>
+                            </Avatar>
+                          )}
                         </div>
-                        {message.user_id === user?.id && (
-                          <Avatar>
-                            <AvatarImage src={profile?.avatar_url || ''} alt={profile?.nome || 'Avatar'} />
-                            <AvatarFallback>{getInitials(profile?.nome)}</AvatarFallback>
-                          </Avatar>
-                        )}
-                      </div>
-                    ))}
+                      );
+                    })}
                     <div ref={messagesEndRef} />
                   </>
                 )}
