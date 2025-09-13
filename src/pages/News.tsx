@@ -15,6 +15,30 @@ interface NewsItem {
   type: 'news' | 'video';
 }
 
+const GOOGLE_NEWS_URL = 'https://news.google.com/rss/search?q=ENEM&hl=pt-BR&gl=BR&ceid=BR:pt-419';
+const YOUTUBE_URL = 'https://www.youtube.com/feeds/videos.xml?channel_id=UC-p-gS-g_c_UNtLsy2I7-SQ'; // Canal Descomplica
+
+const parseFeed = (feedData: any, type: 'news' | 'video'): NewsItem[] => {
+  const items = feedData?.rss?.channel?.item;
+  if (!Array.isArray(items)) return [];
+
+  return items.map((item: any) => {
+    const title = item.title?._text || 'Sem título';
+    const link = item.link?._text || '#';
+    const pubDate = item.pubDate?._text ? new Date(item.pubDate._text).toISOString() : new Date().toISOString();
+    const description = item.description?._cdata || item.description?._text || '';
+
+    if (type === 'video') {
+      const mediaGroup = item['media:group'];
+      const videoDescription = mediaGroup?.['media:description']?._text || description;
+      const thumbnailUrl = mediaGroup?.['media:thumbnail']?._attributes?.url || '';
+      return { title, link, pubDate, description: videoDescription, thumbnailUrl, source: 'YouTube', type: 'video' };
+    } else {
+      return { title, link, pubDate, description, source: item.source?._text || 'Google Notícias', type: 'news' };
+    }
+  });
+};
+
 const News = () => {
   const [items, setItems] = useState<NewsItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -25,17 +49,21 @@ const News = () => {
       setLoading(true);
       setError(null);
       try {
-        const { data, error: functionError } = await supabase.functions.invoke('fetch-enem-news');
-        
-        if (functionError) {
-          throw new Error(functionError.message);
-        }
-        
-        if (data.error) {
-          throw new Error(data.error);
-        }
+        const [newsResponse, videosResponse] = await Promise.all([
+          supabase.functions.invoke('fetch-rss-as-json', { body: { feedUrl: GOOGLE_NEWS_URL } }),
+          supabase.functions.invoke('fetch-rss-as-json', { body: { feedUrl: YOUTUBE_URL } })
+        ]);
 
-        setItems(data);
+        if (newsResponse.error) throw new Error(`Google News: ${newsResponse.error.message}`);
+        if (videosResponse.error) throw new Error(`YouTube: ${videosResponse.error.message}`);
+
+        const newsItems = parseFeed(newsResponse.data, 'news');
+        const videoItems = parseFeed(videosResponse.data, 'video');
+
+        const combinedItems = [...newsItems, ...videoItems];
+        combinedItems.sort((a, b) => new Date(b.pubDate).getTime() - new Date(a.pubDate).getTime());
+
+        setItems(combinedItems);
       } catch (err: any) {
         setError('Não foi possível carregar as notícias. Tente novamente mais tarde.');
         console.error('Error fetching news:', err);
