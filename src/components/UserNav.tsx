@@ -34,42 +34,42 @@ export function UserNav() {
         setUser(user);
         
         try {
-          const { data: profileData } = await supabase
+          // Buscar perfil do usuário
+          const { data: profileData, error: profileError } = await supabase
             .from('cliente')
-            .select(`
-              nome, 
-              apelido, 
-              avatar_url,
-              permissoes (
-                nome
-              )
-            `)
+            .select('nome, apelido, avatar_url, permissao_id')
             .eq('id', user.id)
             .single();
 
-          if (profileData) {
-            let permissaoNome = 'Usuário';
-            
-            // Acessar a permissão corretamente
-            if (profileData.permissoes && Array.isArray(profileData.permissoes) && profileData.permissoes.length > 0) {
-              permissaoNome = profileData.permissoes[0].nome;
-            }
-
-            setProfile({
-              nome: profileData.nome,
-              apelido: profileData.apelido,
-              avatar_url: profileData.avatar_url,
-              permissao_nome: permissaoNome
-            });
+          if (profileError) {
+            console.error('Erro ao carregar perfil:', profileError);
+            return;
           }
+
+          let permissaoNome = 'Usuário';
+
+          // Buscar nome da permissão separadamente
+          if (profileData?.permissao_id) {
+            const { data: permissaoData, error: permissaoError } = await supabase
+              .from('permissoes')
+              .select('nome')
+              .eq('id', profileData.permissao_id)
+              .single();
+
+            if (!permissaoError && permissaoData) {
+              permissaoNome = permissaoData.nome;
+            }
+          }
+
+          setProfile({
+            nome: profileData?.nome || null,
+            apelido: profileData?.apelido || null,
+            avatar_url: profileData?.avatar_url || null,
+            permissao_nome: permissaoNome
+          });
+
         } catch (error) {
           console.error('Erro ao carregar perfil:', error);
-          setProfile({
-            nome: null,
-            apelido: null,
-            avatar_url: null,
-            permissao_nome: 'Usuário'
-          });
         }
       }
     };

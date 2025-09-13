@@ -15,10 +15,6 @@ interface Profile {
   apelido: string | null;
   avatar_url: string | null;
   permissao_id: string | null;
-  permissoes?: {
-    nome: string;
-    descricao: string | null;
-  };
 }
 
 const Profile = () => {
@@ -51,34 +47,39 @@ const Profile = () => {
       setUser(user);
 
       try {
-        // Buscar perfil com join correto na tabela de permissões
-        const { data: profile, error } = await supabase
+        // Primeiro buscar o perfil do usuário
+        const { data: profile, error: profileError } = await supabase
           .from('cliente')
-          .select(`
-            nome, 
-            apelido, 
-            avatar_url, 
-            permissao_id,
-            permissoes (
-              nome,
-              descricao
-            )
-          `)
+          .select('nome, apelido, avatar_url, permissao_id')
           .eq('id', user.id)
           .single();
 
-        if (error) {
-          console.error('Erro ao carregar perfil:', error);
+        if (profileError) {
+          console.error('Erro ao carregar perfil:', profileError);
           showError('Não foi possível carregar seu perfil.');
           setPermissaoNome('Usuário');
-        } else if (profile) {
+          return;
+        }
+
+        if (profile) {
           setNome(profile.nome || '');
           setApelido(profile.apelido || '');
           setAvatarUrl(profile.avatar_url || '');
-          
-          // Acessar a permissão corretamente
-          if (profile.permissoes && Array.isArray(profile.permissoes) && profile.permissoes.length > 0) {
-            setPermissaoNome(profile.permissoes[0].nome);
+
+          // Agora buscar o nome da permissão separadamente
+          if (profile.permissao_id) {
+            const { data: permissao, error: permissaoError } = await supabase
+              .from('permissoes')
+              .select('nome')
+              .eq('id', profile.permissao_id)
+              .single();
+
+            if (!permissaoError && permissao) {
+              setPermissaoNome(permissao.nome);
+            } else {
+              console.error('Erro ao carregar permissão:', permissaoError);
+              setPermissaoNome('Usuário');
+            }
           } else {
             setPermissaoNome('Usuário');
           }
