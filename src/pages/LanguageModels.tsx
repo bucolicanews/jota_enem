@@ -9,8 +9,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Switch } from '@/components/ui/switch';
 import { useNavigate, Link } from 'react-router-dom';
 import { showSuccess, showError } from '@/utils/toast';
-import { ArrowLeft, Trash2, PlusCircle, Loader2 } from 'lucide-react';
+import { ArrowLeft, Trash2, PlusCircle, Loader2, Pencil, Wand2 } from 'lucide-react';
 import type { User } from '@supabase/supabase-js';
+import { EditModelDialog } from '@/components/EditModelDialog';
 
 interface LanguageModel {
   id: string;
@@ -39,8 +40,11 @@ const LanguageModels = () => {
   const [modelVariant, setModelVariant] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [testingModelId, setTestingModelId] = useState<string | null>(null);
+  const [activatingModelId, setActivatingModelId] = useState<string | null>(null);
+  const [editingModel, setEditingModel] = useState<LanguageModel | null>(null);
 
   const fetchModels = useCallback(async (userId: string) => {
+    setLoading(true);
     const { data, error } = await supabase
       .from('language_models')
       .select('*')
@@ -114,8 +118,8 @@ const LanguageModels = () => {
 
   const handleSetActive = async (modelId: string) => {
     if (!user) return;
+    setActivatingModelId(modelId);
     
-    // Deactivate all other models for the user
     const { error: deactivateError } = await supabase
       .from('language_models')
       .update({ is_active: false })
@@ -123,10 +127,10 @@ const LanguageModels = () => {
 
     if (deactivateError) {
       showError('Erro ao desativar o modelo antigo.');
+      setActivatingModelId(null);
       return;
     }
 
-    // Activate the selected model
     const { error: activateError } = await supabase
       .from('language_models')
       .update({ is_active: true })
@@ -136,8 +140,9 @@ const LanguageModels = () => {
       showError('Erro ao ativar o novo modelo.');
     } else {
       showSuccess('Modelo padrão atualizado com sucesso!');
-      fetchModels(user.id); // Refetch to update UI
+      fetchModels(user.id);
     }
+    setActivatingModelId(null);
   };
 
   const handleTest = async (modelId: string) => {
@@ -161,123 +166,141 @@ const LanguageModels = () => {
     }
   };
 
-  if (loading) {
+  if (loading && !user) {
     return <div>Carregando...</div>;
   }
 
   return (
-    <div className="min-h-screen bg-gray-100 p-4 sm:p-6 lg:p-8">
-      <header className="flex justify-between items-center mb-8">
-        <h1 className="text-3xl font-bold text-gray-800">Modelos de IA</h1>
-        <Link to="/dashboard" className="text-sm text-blue-600 hover:underline flex items-center justify-center gap-2">
-          <ArrowLeft size={16} />
-          Voltar para o Painel
-        </Link>
-      </header>
+    <>
+      <EditModelDialog
+        isOpen={!!editingModel}
+        onClose={() => setEditingModel(null)}
+        model={editingModel}
+        onSuccess={() => {
+          if (user) fetchModels(user.id);
+        }}
+      />
+      <div className="min-h-screen bg-gray-100 p-4 sm:p-6 lg:p-8">
+        <header className="flex justify-between items-center mb-8">
+          <h1 className="text-3xl font-bold text-gray-800">Modelos de IA</h1>
+          <Link to="/dashboard" className="text-sm text-blue-600 hover:underline flex items-center justify-center gap-2">
+            <ArrowLeft size={16} />
+            Voltar para o Painel
+          </Link>
+        </header>
 
-      <main className="space-y-8">
-        <Card>
-          <CardHeader>
-            <CardTitle>Adicionar Nova Chave de API</CardTitle>
-            <CardDescription>Cadastre suas chaves de API para usar os modelos de linguagem.</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <form onSubmit={handleSubmit} className="space-y-4">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <Label htmlFor="model-name">Nome da IA</Label>
-                  <Input id="model-name" value={modelName} onChange={(e) => setModelName(e.target.value)} placeholder="Ex: Assistente de Redação" />
+        <main className="space-y-8">
+          <Card>
+            <CardHeader>
+              <CardTitle>Adicionar Nova Chave de API</CardTitle>
+              <CardDescription>Cadastre suas chaves de API para usar os modelos de linguagem.</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <form onSubmit={handleSubmit} className="space-y-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="model-name">Nome da IA</Label>
+                    <Input id="model-name" value={modelName} onChange={(e) => setModelName(e.target.value)} placeholder="Ex: Assistente de Redação" />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="provider">Provedor</Label>
+                    <Select value={provider} onValueChange={setProvider}>
+                      <SelectTrigger id="provider"><SelectValue placeholder="Selecione o provedor" /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="OpenAI">OpenAI</SelectItem>
+                        <SelectItem value="Google Gemini">Google Gemini</SelectItem>
+                        <SelectItem value="Anthropic">Anthropic (Claude)</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="model-variant">Modelo Específico</Label>
+                    <Select value={modelVariant} onValueChange={setModelVariant} disabled={!provider}>
+                      <SelectTrigger id="model-variant"><SelectValue placeholder="Primeiro, escolha um provedor" /></SelectTrigger>
+                      <SelectContent>
+                        {provider && MODEL_VARIANTS[provider]?.map((variant) => (<SelectItem key={variant} value={variant}>{variant}</SelectItem>))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-2 md:col-span-2">
+                    <Label htmlFor="api-key">Chave de API</Label>
+                    <Input id="api-key" type="password" value={apiKey} onChange={(e) => setApiKey(e.target.value)} placeholder="Cole sua chave de API aqui" />
+                  </div>
                 </div>
-                <div className="space-y-2">
-                  <Label htmlFor="provider">Provedor</Label>
-                  <Select value={provider} onValueChange={setProvider}>
-                    <SelectTrigger id="provider"><SelectValue placeholder="Selecione o provedor" /></SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="OpenAI">OpenAI</SelectItem>
-                      <SelectItem value="Google Gemini">Google Gemini</SelectItem>
-                      <SelectItem value="Anthropic">Anthropic (Claude)</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="model-variant">Modelo Específico</Label>
-                  <Select value={modelVariant} onValueChange={setModelVariant} disabled={!provider}>
-                    <SelectTrigger id="model-variant"><SelectValue placeholder="Primeiro, escolha um provedor" /></SelectTrigger>
-                    <SelectContent>
-                      {provider && MODEL_VARIANTS[provider]?.map((variant) => (<SelectItem key={variant} value={variant}>{variant}</SelectItem>))}
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div className="space-y-2 md:col-span-2">
-                  <Label htmlFor="api-key">Chave de API</Label>
-                  <Input id="api-key" type="password" value={apiKey} onChange={(e) => setApiKey(e.target.value)} placeholder="Cole sua chave de API aqui" />
-                </div>
-              </div>
-              <Button type="submit" disabled={isSubmitting}>
-                <PlusCircle className="mr-2 h-4 w-4" />
-                {isSubmitting ? 'Salvando...' : 'Salvar Chave'}
-              </Button>
-            </form>
-          </CardContent>
-        </Card>
+                <Button type="submit" disabled={isSubmitting}>
+                  <PlusCircle className="mr-2 h-4 w-4" />
+                  {isSubmitting ? 'Salvando...' : 'Salvar Chave'}
+                </Button>
+              </form>
+            </CardContent>
+          </Card>
 
-        <Card>
-          <CardHeader>
-            <CardTitle>Chaves Cadastradas</CardTitle>
-          </CardHeader>
-          <CardContent>
-            {models.length > 0 ? (
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Ativo</TableHead>
-                    <TableHead>Nome da IA</TableHead>
-                    <TableHead>Provedor</TableHead>
-                    <TableHead>Modelo</TableHead>
-                    <TableHead className="text-right">Ações</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {models.map((model) => (
-                    <TableRow key={model.id}>
-                      <TableCell>
-                        <Switch
-                          checked={model.is_active}
-                          onCheckedChange={() => handleSetActive(model.id)}
-                          aria-label="Definir como modelo ativo"
-                        />
-                      </TableCell>
-                      <TableCell className="font-medium">{model.model_name}</TableCell>
-                      <TableCell>{model.provider}</TableCell>
-                      <TableCell>{model.model_variant}</TableCell>
-                      <TableCell className="text-right space-x-2">
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => handleTest(model.id)}
-                          disabled={testingModelId === model.id}
-                        >
-                          {testingModelId === model.id ? (
-                            <Loader2 className="h-4 w-4 animate-spin" />
-                          ) : (
-                            'Testar'
-                          )}
-                        </Button>
-                        <Button variant="ghost" size="icon" onClick={() => handleDelete(model.id)}>
-                          <Trash2 className="h-4 w-4 text-red-500" />
-                        </Button>
-                      </TableCell>
+          <Card>
+            <CardHeader>
+              <CardTitle>Chaves Cadastradas</CardTitle>
+            </CardHeader>
+            <CardContent>
+              {loading ? (
+                <div className="flex justify-center items-center py-8">
+                  <Loader2 className="h-8 w-8 animate-spin text-gray-500" />
+                </div>
+              ) : models.length > 0 ? (
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Ativo</TableHead>
+                      <TableHead>Nome da IA</TableHead>
+                      <TableHead>Provedor</TableHead>
+                      <TableHead>Modelo</TableHead>
+                      <TableHead className="text-right">Ações</TableHead>
                     </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            ) : (
-              <p className="text-center text-gray-500 py-8">Nenhuma chave de API cadastrada.</p>
-            )}
-          </CardContent>
-        </Card>
-      </main>
-    </div>
+                  </TableHeader>
+                  <TableBody>
+                    {models.map((model) => (
+                      <TableRow key={model.id}>
+                        <TableCell>
+                          <Switch
+                            checked={model.is_active}
+                            onCheckedChange={() => handleSetActive(model.id)}
+                            disabled={activatingModelId === model.id}
+                            aria-label="Definir como modelo ativo"
+                          />
+                        </TableCell>
+                        <TableCell className="font-medium">{model.model_name}</TableCell>
+                        <TableCell>{model.provider}</TableCell>
+                        <TableCell>{model.model_variant}</TableCell>
+                        <TableCell className="text-right space-x-1">
+                          <Button variant="ghost" size="icon" onClick={() => setEditingModel(model)}>
+                            <Pencil className="h-4 w-4 text-blue-500" />
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => handleTest(model.id)}
+                            disabled={testingModelId === model.id}
+                          >
+                            {testingModelId === model.id ? (
+                              <Loader2 className="h-4 w-4 animate-spin" />
+                            ) : (
+                              <Wand2 className="h-4 w-4 text-green-500" />
+                            )}
+                          </Button>
+                          <Button variant="ghost" size="icon" onClick={() => handleDelete(model.id)}>
+                            <Trash2 className="h-4 w-4 text-red-500" />
+                          </Button>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              ) : (
+                <p className="text-center text-gray-500 py-8">Nenhuma chave de API cadastrada.</p>
+              )}
+            </CardContent>
+          </Card>
+        </main>
+      </div>
+    </>
   );
 };
 
