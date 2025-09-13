@@ -175,7 +175,7 @@ const Dashboard = () => {
           </Card>
         </Link>
 
-        {/* Card Admin News (apenas para administradores) */}
+        {/* Card Admin Notícias (apenas para administradores) */}
         {isAdmin && (
           <Link to="/admin/news" className="transform hover:-translate-y-1 transition-transform duration-300">
             <Card className="h-full hover:shadow-xl transition-shadow duration-300">
@@ -186,6 +186,23 @@ const Dashboard = () => {
               <CardContent>
                 <p className="text-sm text-muted-foreground">
                   Gerenciar notícias e vídeos do ENEM.
+                </p>
+              </CardContent>
+            </Card>
+          </Link>
+        )}
+
+        {/* Card Admin Perfis (apenas para administradores) */}
+        {isAdmin && (
+          <Link to="/admin/profiles" className="transform hover:-translate-y-1 transition-transform duration-300">
+            <Card className="h-full hover:shadow-xl transition-shadow duration-300">
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-base font-semibold">Admin Perfis</CardTitle>
+                <UserIcon className="h-5 w-5 text-purple-600" />
+              </CardHeader>
+              <CardContent>
+                <p className="text-sm text-muted-foreground">
+                  Gerenciar perfis e permissões de usuários.
                 </p>
               </CardContent>
             </Card>

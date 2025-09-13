@@ -15,6 +15,7 @@ import UpdatePassword from "./pages/UpdatePassword";
 import Forum from "./pages/Forum";
 import News from "./pages/News";
 import AdminNews from "./pages/AdminNews";
+import AdminProfiles from "./pages/AdminProfiles";
 import { useEffect, useState } from "react";
 import { supabase } from "./integrations/supabase/client";
 import type { Session } from "@supabase/supabase-js";
@@ -91,6 +92,10 @@ const AppContent = () => {
       <Route 
         path="/admin/news" 
         element={session ? <MainLayout title="Administrar Notícias"><AdminNews /></MainLayout> : <Navigate to="/login" />} 
+      />
+      <Route 
+        path="/admin/profiles" 
+        element={session ? <MainLayout title="Administrar Perfis"><AdminProfiles /></MainLayout> : <Navigate to="/login" />} 
       />
       <Route path="*" element={<NotFound />} />
     </Routes>
