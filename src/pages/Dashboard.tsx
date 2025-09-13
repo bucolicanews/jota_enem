@@ -3,14 +3,13 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useNavigate, Link } from 'react-router-dom';
 import { useEffect, useState } from 'react';
 import type { User as SupabaseUser } from '@supabase/supabase-js';
-import { FileText, Target, BarChart3, User as UserIcon, BookCopy, KeyRound, MessageSquare, MessageCircle, Newspaper, ShieldCheck, Building2, Users } from 'lucide-react';
+import { FileText, Target, BarChart3, User as UserIcon, BookCopy, KeyRound, MessageSquare, MessageCircle, Newspaper, ShieldCheck, Building2 } from 'lucide-react';
 import { UserNav } from '@/components/UserNav';
 
 const Dashboard = () => {
   const navigate = useNavigate();
   const [user, setUser] = useState<SupabaseUser | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
-  const [isDev, setIsDev] = useState(false);
 
   useEffect(() => {
     const getUserAndAdminStatus = async () => {
@@ -23,13 +22,12 @@ const Dashboard = () => {
 
       const { data: profile, error } = await supabase
         .from('cliente')
-        .select('is_admin, is_dev')
+        .select('is_admin')
         .eq('id', user.id)
         .single();
 
-      if (!error) {
-        setIsAdmin(profile?.is_admin || false);
-        setIsDev(profile?.is_dev || false);
+      if (!error && profile?.is_admin) {
+        setIsAdmin(true);
       }
     };
     getUserAndAdminStatus();
@@ -177,23 +175,6 @@ const Dashboard = () => {
           </Card>
         </Link>
 
-        {/* Card Gerenciar Usuários (apenas para admin e dev) */}
-        {(isAdmin || isDev) && (
-          <Link to="/user-management" className="transform hover:-translate-y-1 transition-transform duration-300">
-            <Card className="h-full hover:shadow-xl transition-shadow duration-300">
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-base font-semibold">Gerenciar Usuários</CardTitle>
-                <Users className="h-5 w-5 text-blue-600" />
-              </CardHeader>
-              <CardContent>
-                <p className="text-sm text-muted-foreground">
-                  {isDev ? 'Criar e gerenciar usuários, administradores e desenvolvedores' : 'Criar e gerenciar usuários e administradores'}
-                </p>
-              </CardContent>
-            </Card>
-          </Link>
-        )}
-
         {/* Card Admin Notícias (apenas para administradores) */}
         {isAdmin && (
           <Link to="/admin/news" className="transform hover:-translate-y-1 transition-transform duration-300">
@@ -204,7 +185,24 @@ const Dashboard = () => {
               </CardHeader>
               <CardContent>
                 <p className="text-sm text-muted-foreground">
-                  Gerenciar notícias e conteúdo da plataforma
+                  Gerenciar notícias e vídeos do ENEM.
+                </p>
+              </CardContent>
+            </Card>
+          </Link>
+        )}
+
+        {/* Card Admin Perfis (apenas para administradores) */}
+        {isAdmin && (
+          <Link to="/admin/profiles" className="transform hover:-translate-y-1 transition-transform duration-300">
+            <Card className="h-full hover:shadow-xl transition-shadow duration-300">
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-base font-semibold">Admin Perfis</CardTitle>
+                <UserIcon className="h-5 w-5 text-purple-600" />
+              </CardHeader>
+              <CardContent>
+                <p className="text-sm text-muted-foreground">
+                  Gerenciar perfis e permissões de usuários.
                 </p>
               </CardContent>
             </Card>
@@ -217,11 +215,11 @@ const Dashboard = () => {
             <Card className="h-full hover:shadow-xl transition-shadow duration-300">
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                 <CardTitle className="text-base font-semibold">Admin Empresas</CardTitle>
-                <Building2 className="h-5 w-5 text-indigo-600" />
+                <Building2 className="h-5 w-5 text-orange-600" />
               </CardHeader>
               <CardContent>
                 <p className="text-sm text-muted-foreground">
-                  Gerenciar empresas cadastradas no sistema
+                  Gerenciar empresas e seus dados.
                 </p>
               </CardContent>
             </Card>

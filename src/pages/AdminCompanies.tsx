@@ -8,37 +8,37 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { showSuccess, showError } from '@/utils/toast';
-import { Loader2, PlusCircle, Pencil, Trash2, Building2 } from 'lucide-react';
-import type { User } from '@supabase/supabase-js';
+import { Loader2, PlusCircle, Pencil, Trash2 } from 'lucide-react';
+import type { User as SupabaseUser } from '@supabase/supabase-js';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 
-interface Empresa {
+interface Company {
   id: string;
   nome: string;
   cnpj: string;
-  endereco?: string;
-  telefone?: string;
+  endereco: string | null;
   ativo: boolean;
   data_inscricao: string;
+  telefone: string | null;
 }
 
 const AdminCompanies = () => {
   const navigate = useNavigate();
-  const [user, setUser] = useState<User | null>(null);
+  const [user, setUser] = useState<SupabaseUser | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
-  const [empresas, setEmpresas] = useState<Empresa[]>([]);
+  const [companies, setCompanies] = useState<Company[]>([]);
   const [loading, setLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const [editMode, setEditMode] = useState(false);
-  const [currentEmpresa, setCurrentEmpresa] = useState<Empresa | null>(null);
+  const [currentCompany, setCurrentCompany] = useState<Company | null>(null);
   const [nome, setNome] = useState('');
   const [cnpj, setCnpj] = useState('');
   const [endereco, setEndereco] = useState('');
-  const [telefone, setTelefone] = useState('');
   const [ativo, setAtivo] = useState(true);
+  const [telefone, setTelefone] = useState('');
 
-  const fetchEmpresas = useCallback(async () => {
+  const fetchCompanies = useCallback(async () => {
     setLoading(true);
     const { data, error } = await supabase
       .from('empresa')
@@ -47,9 +47,9 @@ const AdminCompanies = () => {
 
     if (error) {
       showError('Erro ao carregar empresas.');
-      console.error('Error fetching empresas:', error);
+      console.error('Error fetching companies:', error);
     } else {
-      setEmpresas(data as Empresa[]);
+      setCompanies(data as Company[]);
     }
     setLoading(false);
   }, []);
@@ -75,29 +75,29 @@ const AdminCompanies = () => {
         return;
       }
       setIsAdmin(true);
-      fetchEmpresas();
+      fetchCompanies();
     };
     checkAdmin();
-  }, [navigate, fetchEmpresas]);
+  }, [navigate, fetchCompanies]);
 
   const resetForm = () => {
     setNome('');
     setCnpj('');
     setEndereco('');
-    setTelefone('');
     setAtivo(true);
+    setTelefone('');
     setEditMode(false);
-    setCurrentEmpresa(null);
+    setCurrentCompany(null);
   };
 
-  const handleEditClick = (empresa: Empresa) => {
+  const handleEditClick = (company: Company) => {
     setEditMode(true);
-    setCurrentEmpresa(empresa);
-    setNome(empresa.nome);
-    setCnpj(empresa.cnpj);
-    setEndereco(empresa.endereco || '');
-    setTelefone(empresa.telefone || '');
-    setAtivo(empresa.ativo);
+    setCurrentCompany(company);
+    setNome(company.nome);
+    setCnpj(company.cnpj);
+    setEndereco(company.endereco || '');
+    setAtivo(company.ativo);
+    setTelefone(company.telefone || '');
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -107,30 +107,30 @@ const AdminCompanies = () => {
       return;
     }
     if (!nome || !cnpj) {
-      showError('Por favor, preencha nome e CNPJ.');
+      showError('Nome e CNPJ são obrigatórios.');
       return;
     }
 
     setIsSubmitting(true);
-    const empresaData = {
+    const companyData = {
       nome,
       cnpj,
       endereco: endereco || null,
+      ativo,
       telefone: telefone || null,
-      ativo
     };
 
     let error = null;
-    if (editMode && currentEmpresa) {
+    if (editMode && currentCompany) {
       const { error: updateError } = await supabase
         .from('empresa')
-        .update(empresaData)
-        .eq('id', currentEmpresa.id);
+        .update(companyData)
+        .eq('id', currentCompany.id);
       error = updateError;
     } else {
       const { error: insertError } = await supabase
         .from('empresa')
-        .insert(empresaData);
+        .insert(companyData);
       error = insertError;
     }
 
@@ -140,7 +140,7 @@ const AdminCompanies = () => {
     } else {
       showSuccess(`Empresa ${editMode ? 'atualizada' : 'adicionada'} com sucesso!`);
       resetForm();
-      fetchEmpresas();
+      fetchCompanies();
     }
     setIsSubmitting(false);
   };
@@ -162,25 +162,8 @@ const AdminCompanies = () => {
       console.error('Delete error:', error);
     } else {
       showSuccess('Empresa deletada com sucesso!');
-      fetchEmpresas();
+      fetchCompanies();
     }
-  };
-
-  const handleToggleStatus = async (empresaId: string, currentStatus: boolean) => {
-    setIsSubmitting(true);
-    const { error } = await supabase
-      .from('empresa')
-      .update({ ativo: !currentStatus })
-      .eq('id', empresaId);
-
-    if (error) {
-      showError(`Erro ao ${currentStatus ? 'desativar' : 'ativar'} empresa: ${error.message}`);
-      console.error('Toggle status error:', error);
-    } else {
-      showSuccess(`Empresa ${currentStatus ? 'desativada' : 'ativada'} com sucesso!`);
-      fetchEmpresas();
-    }
-    setIsSubmitting(false);
   };
 
   if (!isAdmin) {
@@ -192,7 +175,7 @@ const AdminCompanies = () => {
       <Card>
         <CardHeader>
           <CardTitle>{editMode ? 'Editar Empresa' : 'Adicionar Nova Empresa'}</CardTitle>
-          <CardDescription>Gerencie as empresas cadastradas no sistema.</CardDescription>
+          <CardDescription>Gerencie as empresas cadastradas na plataforma.</CardDescription>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit} className="space-y-4">
@@ -203,15 +186,15 @@ const AdminCompanies = () => {
               </div>
               <div className="space-y-2">
                 <Label htmlFor="cnpj">CNPJ</Label>
-                <Input id="cnpj" value={cnpj} onChange={(e) => setCnpj(e.target.value)} required placeholder="00.000.000/0000-00" />
+                <Input id="cnpj" value={cnpj} onChange={(e) => setCnpj(e.target.value)} required />
               </div>
-              <div className="space-y-2">
+              <div className="space-y-2 md:col-span-2">
                 <Label htmlFor="endereco">Endereço</Label>
-                <Input id="endereco" value={endereco} onChange={(e) => setEndereco(e.target.value)} placeholder="Opcional" />
+                <Input id="endereco" value={endereco} onChange={(e) => setEndereco(e.target.value)} placeholder="Rua, número, bairro, cidade" />
               </div>
               <div className="space-y-2">
                 <Label htmlFor="telefone">Telefone</Label>
-                <Input id="telefone" value={telefone} onChange={(e) => setTelefone(e.target.value)} placeholder="Opcional" />
+                <Input id="telefone" value={telefone} onChange={(e) => setTelefone(e.target.value)} placeholder="(XX) XXXXX-XXXX" />
               </div>
               <div className="flex items-center space-x-2">
                 <Switch
@@ -219,7 +202,7 @@ const AdminCompanies = () => {
                   checked={ativo}
                   onCheckedChange={setAtivo}
                 />
-                <Label htmlFor="ativo">Ativa</Label>
+                <Label htmlFor="ativo">Ativo</Label>
               </div>
             </div>
             <div className="flex gap-2">
@@ -246,53 +229,31 @@ const AdminCompanies = () => {
             <div className="flex justify-center items-center py-8">
               <Loader2 className="h-8 w-8 animate-spin text-gray-500" />
             </div>
-          ) : empresas.length > 0 ? (
+          ) : companies.length > 0 ? (
             <Table>
               <TableHeader>
                 <TableRow>
                   <TableHead>Nome</TableHead>
                   <TableHead>CNPJ</TableHead>
-                  <TableHead>Endereço</TableHead>
                   <TableHead>Telefone</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead>Data de Inscrição</TableHead>
+                  <TableHead>Ativo</TableHead>
+                  <TableHead>Inscrição</TableHead>
                   <TableHead className="text-right">Ações</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {empresas.map((empresa) => (
-                  <TableRow key={empresa.id}>
-                    <TableCell className="font-medium">{empresa.nome}</TableCell>
-                    <TableCell>{empresa.cnpj}</TableCell>
-                    <TableCell>{empresa.endereco || '-'}</TableCell>
-                    <TableCell>{empresa.telefone || '-'}</TableCell>
-                    <TableCell>
-                      <span className={`px-2 py-1 rounded-full text-xs font-medium ${
-                        empresa.ativo 
-                          ? 'bg-green-100 text-green-800' 
-                          : 'bg-red-100 text-red-800'
-                      }`}>
-                        {empresa.ativo ? 'Ativa' : 'Inativa'}
-                      </span>
-                    </TableCell>
-                    <TableCell>{new Date(empresa.data_inscricao).toLocaleDateString('pt-BR')}</TableCell>
+                {companies.map((company) => (
+                  <TableRow key={company.id}>
+                    <TableCell className="font-medium">{company.nome}</TableCell>
+                    <TableCell>{company.cnpj}</TableCell>
+                    <TableCell>{company.telefone || '-'}</TableCell>
+                    <TableCell>{company.ativo ? 'Sim' : 'Não'}</TableCell>
+                    <TableCell>{new Date(company.data_inscricao).toLocaleDateString('pt-BR')}</TableCell>
                     <TableCell className="text-right space-x-1">
-                      <Button variant="ghost" size="icon" onClick={() => handleEditClick(empresa)}>
+                      <Button variant="ghost" size="icon" onClick={() => handleEditClick(company)}>
                         <Pencil className="h-4 w-4 text-blue-500" />
                       </Button>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        onClick={() => handleToggleStatus(empresa.id, empresa.ativo)}
-                        disabled={isSubmitting}
-                      >
-                        {empresa.ativo ? (
-                          <span className="text-red-500">✕</span>
-                        ) : (
-                          <span className="text-green-500">✓</span>
-                        )}
-                      </Button>
-                      <Button variant="ghost" size="icon" onClick={() => handleDelete(empresa.id)}>
+                      <Button variant="ghost" size="icon" onClick={() => handleDelete(company.id)}>
                         <Trash2 className="h-4 w-4 text-red-500" />
                       </Button>
                     </TableCell>
@@ -301,7 +262,7 @@ const AdminCompanies = () => {
               </TableBody>
             </Table>
           ) : (
-            <p className="text-center text-gray-500 py-8">Nenhuma empresa cadastrada.</p>
+            <p className="text-center text-gray-500 py-8">Nenhuma empresa encontrada.</p>
           )}
         </CardContent>
       </Card>
