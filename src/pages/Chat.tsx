@@ -205,35 +205,37 @@ const Chat = () => {
                 ) : (
                   <>
                     {messages.map((message) => {
-                      const displayName = message.cliente?.apelido || message.cliente?.nome || 'Aluno';
+                      const isCurrentUser = message.user_id === user?.id;
+                      const displayName = isCurrentUser 
+                        ? 'Você' 
+                        : message.cliente?.apelido || message.cliente?.nome || 'Aluno';
+                      const timestamp = new Date(message.created_at).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+
                       return (
                         <div
                           key={message.id}
-                          className={`flex items-start gap-3 ${message.user_id === user?.id ? 'justify-end' : ''}`}
+                          className={`flex items-start gap-3 ${isCurrentUser ? 'justify-end' : ''}`}
                         >
-                          {message.user_id !== user?.id && (
-                            <Avatar>
+                          {!isCurrentUser && (
+                            <Avatar className="h-8 w-8">
                               <AvatarImage src={message.cliente?.avatar_url || ''} alt={displayName} />
                               <AvatarFallback>{getInitials(displayName)}</AvatarFallback>
                             </Avatar>
                           )}
-                          <div className={`flex flex-col ${message.user_id === user?.id ? 'items-end' : 'items-start'}`}>
+                          <div className={`flex flex-col gap-1 ${isCurrentUser ? 'items-end' : 'items-start'}`}>
                             <div
-                              className={`rounded-lg px-4 py-2 max-w-xs md:max-w-md ${
-                                message.user_id === user?.id
+                              className={`rounded-lg px-3 py-2 max-w-xs md:max-w-md ${
+                                isCurrentUser
                                   ? 'bg-blue-500 text-white'
                                   : 'bg-gray-200 text-gray-800'
                               }`}
                             >
-                              <p className="text-sm font-semibold mb-1">{displayName}</p>
-                              <p>{message.content}</p>
+                              <p className="text-sm">{message.content}</p>
                             </div>
-                            <span className="text-xs text-gray-500 mt-1">
-                              {new Date(message.created_at).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}
-                            </span>
+                            <p className="text-xs text-gray-500 px-1">{displayName}, {timestamp}</p>
                           </div>
-                          {message.user_id === user?.id && (
-                            <Avatar>
+                          {isCurrentUser && (
+                            <Avatar className="h-8 w-8">
                               <AvatarImage src={profile?.avatar_url || ''} alt={profile?.apelido || profile?.nome || ''} />
                               <AvatarFallback>{getInitials(profile?.apelido || profile?.nome)}</AvatarFallback>
                             </Avatar>
