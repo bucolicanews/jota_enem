@@ -1,21 +1,33 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { useNavigate, Link } from 'react-router-dom';
 import { showSuccess, showError } from '@/utils/toast';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, Pencil, Trash2, Loader2 } from 'lucide-react';
 import type { User } from '@supabase/supabase-js';
 
 const Profile = () => {
   const navigate = useNavigate();
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
+  const [uploading, setUploading] = useState(false);
   const [nome, setNome] = useState('');
   const [apelido, setApelido] = useState('');
   const [avatarUrl, setAvatarUrl] = useState('');
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const getInitials = (name: string | null | undefined) => {
+    if (!name) return '..';
+    const names = name.split(' ');
+    if (names.length > 1) {
+      return `${names[0][0]}${names[names.length - 1][0]}`.toUpperCase();
+    }
+    return name.substring(0, 2).toUpperCase();
+  };
 
   useEffect(() => {
     const fetchProfile = async () => {
@@ -52,7 +64,7 @@ const Profile = () => {
 
     const { error } = await supabase
       .from('cliente')
-      .update({ nome, apelido, avatar_url: avatarUrl })
+      .update({ nome, apelido })
       .eq('id', user.id);
 
     if (error) {
@@ -60,6 +72,81 @@ const Profile = () => {
       console.error('Error updating profile:', error);
     } else {
       showSuccess('Perfil atualizado com sucesso!');
+    }
+  };
+
+  const handleAvatarUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    if (!event.target.files || event.target.files.length === 0 || !user) {
+        return;
+    }
+
+    const file = event.target.files[0];
+    if (file.size > 5 * 1024 * 1024) { // 5MB limit
+        showError("A imagem é muito grande. O limite é 5MB.");
+        return;
+    }
+    const fileExt = file.name.split('.').pop();
+    const filePath = `${user.id}/${Date.now()}.${fileExt}`;
+
+    setUploading(true);
+
+    if (avatarUrl) {
+        const oldFilePath = avatarUrl.split('/avatars/')[1];
+        if (oldFilePath) await supabase.storage.from('avatars').remove([oldFilePath]);
+    }
+
+    const { error: uploadError } = await supabase.storage
+      .from('avatars')
+      .upload(filePath, file);
+
+    if (uploadError) {
+      showError('Falha no upload da imagem.');
+      setUploading(false);
+      return;
+    }
+
+    const { data } = supabase.storage
+      .from('avatars')
+      .getPublicUrl(filePath);
+
+    const publicUrl = data.publicUrl;
+
+    const { error: updateError } = await supabase
+      .from('cliente')
+      .update({ avatar_url: publicUrl })
+      .eq('id', user.id);
+
+    if (updateError) {
+      showError('Erro ao salvar a nova foto.');
+      await supabase.storage.from('avatars').remove([filePath]);
+    } else {
+      setAvatarUrl(publicUrl);
+      showSuccess('Foto de perfil atualizada!');
+    }
+    setUploading(false);
+  };
+
+  const handleDeleteAvatar = async () => {
+    if (!user || !avatarUrl) return;
+
+    const filePath = avatarUrl.split('/avatars/')[1];
+    if (!filePath) {
+        showError('Não foi possível identificar o arquivo a ser deletado.');
+        return;
+    }
+
+    const { error: removeError } = await supabase.storage.from('avatars').remove([filePath]);
+    if (removeError) {
+        showError('Erro ao deletar a foto.');
+        return;
+    }
+
+    const { error: updateError } = await supabase.from('cliente').update({ avatar_url: null }).eq('id', user.id);
+    if (updateError) {
+        showError('Erro ao remover a foto do perfil.');
+    } else {
+        setAvatarUrl('');
+        showSuccess('Foto de perfil removida.');
     }
   };
 
@@ -75,6 +162,34 @@ const Profile = () => {
           <CardDescription>Atualize suas informações pessoais e de chat.</CardDescription>
         </CardHeader>
         <CardContent>
+          <div className="space-y-2 flex flex-col items-center mb-6">
+            <Label>Foto de Perfil</Label>
+            <div className="relative group">
+              <Avatar className="h-24 w-24 border-2 border-gray-200">
+                <AvatarImage src={avatarUrl} alt="Foto de perfil" />
+                <AvatarFallback>{getInitials(apelido || nome)}</AvatarFallback>
+              </Avatar>
+              {uploading && (
+                <div className="absolute inset-0 bg-black bg-opacity-50 flex items-center justify-center rounded-full">
+                  <Loader2 className="h-8 w-8 text-white animate-spin" />
+                </div>
+              )}
+              {!uploading && (
+                <div className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-50 flex items-center justify-center gap-2 rounded-full transition-opacity duration-300">
+                  <Button type="button" variant="ghost" size="icon" className="opacity-0 group-hover:opacity-100 rounded-full" onClick={() => fileInputRef.current?.click()}>
+                    <Pencil className="h-5 w-5 text-white" />
+                  </Button>
+                  {avatarUrl && (
+                    <Button type="button" variant="ghost" size="icon" className="opacity-0 group-hover:opacity-100 rounded-full" onClick={handleDeleteAvatar}>
+                      <Trash2 className="h-5 w-5 text-red-500" />
+                    </Button>
+                  )}
+                </div>
+              )}
+            </div>
+            <input type="file" ref={fileInputRef} className="hidden" accept="image/png, image/jpeg" onChange={handleAvatarUpload} disabled={uploading} />
+          </div>
+
           <form onSubmit={handleUpdateProfile} className="space-y-6">
             <div className="space-y-2">
               <Label htmlFor="email">Email</Label>
@@ -82,33 +197,11 @@ const Profile = () => {
             </div>
             <div className="space-y-2">
               <Label htmlFor="nome">Nome Completo</Label>
-              <Input
-                id="nome"
-                type="text"
-                value={nome}
-                onChange={(e) => setNome(e.target.value)}
-                placeholder="Seu nome completo"
-              />
+              <Input id="nome" type="text" value={nome} onChange={(e) => setNome(e.target.value)} placeholder="Seu nome completo" />
             </div>
             <div className="space-y-2">
               <Label htmlFor="apelido">Apelido (para o chat)</Label>
-              <Input
-                id="apelido"
-                type="text"
-                value={apelido}
-                onChange={(e) => setApelido(e.target.value)}
-                placeholder="Como você quer ser chamado no chat"
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="avatar">URL da Foto de Perfil</Label>
-              <Input
-                id="avatar"
-                type="url"
-                value={avatarUrl}
-                onChange={(e) => setAvatarUrl(e.target.value)}
-                placeholder="https://exemplo.com/sua-foto.png"
-              />
+              <Input id="apelido" type="text" value={apelido} onChange={(e) => setApelido(e.target.value)} placeholder="Como você quer ser chamado no chat" />
             </div>
             <Button type="submit" className="w-full">
               Salvar Alterações
