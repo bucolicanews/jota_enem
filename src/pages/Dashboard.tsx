@@ -3,22 +3,34 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useNavigate, Link } from 'react-router-dom';
 import { useEffect, useState } from 'react';
 import type { User as SupabaseUser } from '@supabase/supabase-js';
-import { FileText, Target, BarChart3, User as UserIcon, BookCopy, KeyRound, MessageSquare, MessageCircle, Newspaper } from 'lucide-react';
+import { FileText, Target, BarChart3, User as UserIcon, BookCopy, KeyRound, MessageSquare, MessageCircle, Newspaper, ShieldCheck } from 'lucide-react';
+import { UserNav } from '@/components/UserNav';
 
 const Dashboard = () => {
   const navigate = useNavigate();
   const [user, setUser] = useState<SupabaseUser | null>(null);
+  const [isAdmin, setIsAdmin] = useState(false);
 
   useEffect(() => {
-    const getUser = async () => {
+    const getUserAndAdminStatus = async () => {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) {
         navigate('/login');
-      } else {
-        setUser(user);
+        return;
+      }
+      setUser(user);
+
+      const { data: profile, error } = await supabase
+        .from('cliente')
+        .select('is_admin')
+        .eq('id', user.id)
+        .single();
+
+      if (!error && profile?.is_admin) {
+        setIsAdmin(true);
       }
     };
-    getUser();
+    getUserAndAdminStatus();
   }, [navigate]);
 
   return (
@@ -162,6 +174,23 @@ const Dashboard = () => {
             </CardContent>
           </Card>
         </Link>
+
+        {/* Card Admin News (apenas para administradores) */}
+        {isAdmin && (
+          <Link to="/admin/news" className="transform hover:-translate-y-1 transition-transform duration-300">
+            <Card className="h-full hover:shadow-xl transition-shadow duration-300">
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-base font-semibold">Admin Notícias</CardTitle>
+                <ShieldCheck className="h-5 w-5 text-red-600" />
+              </CardHeader>
+              <CardContent>
+                <p className="text-sm text-muted-foreground">
+                  Gerenciar notícias e vídeos do ENEM.
+                </p>
+              </CardContent>
+            </Card>
+          </Link>
+        )}
       </div>
     </main>
   );
