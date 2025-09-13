@@ -1,11 +1,17 @@
 import { useEffect, useState, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
-import { Link, useNavigate } from 'react-router-dom';
-import { Card, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
+import { useParams, useNavigate, Link } from 'react-router-dom';
+import { Card, CardContent, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Button } from '@/components/ui/button';
+import { Textarea } from '@/components/ui/textarea';
 import { Input } from '@/components/ui/input';
-import { Loader2, MessageSquare, Search } from 'lucide-react';
+import { Loader2, MessageSquare, Search, ArrowLeft, Pencil, Trash2, Send } from 'lucide-react';
 import { CreateTopicDialog } from '@/components/CreateTopicDialog';
+import { EditTopicDialog } from '@/components/EditTopicDialog';
+import { ResizablePanel, ResizablePanelGroup, ResizableHandle } from '@/components/ui/resizable';
+import { showSuccess, showError } from '@/utils/toast';
+import { cn } from '@/lib/utils';
 import type { User } from '@supabase/supabase-js';
 
 interface Profile {
@@ -16,18 +22,36 @@ interface Profile {
 
 interface Topic {
   id: string;
+  user_id: string;
   title: string;
+  content: string;
   created_at: string;
   cliente: Profile | null;
   forum_comments: { count: number }[];
 }
 
+interface Comment {
+  id: string;
+  user_id: string;
+  content: string;
+  created_at: string;
+  cliente: Profile | null;
+}
+
 const Forum = () => {
+  const { topicId } = useParams<{ topicId?: string }>();
   const navigate = useNavigate();
   const [user, setUser] = useState<User | null>(null);
+  
   const [topics, setTopics] = useState<Topic[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [loadingTopics, setLoadingTopics] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
+
+  const [selectedTopic, setSelectedTopic] = useState<Topic | null>(null);
+  const [comments, setComments] = useState<Comment[]>([]);
+  const [loadingTopicDetail, setLoadingTopicDetail] = useState(false);
+  const [newComment, setNewComment] = useState('');
+  const [isEditing, setIsEditing] = useState(false);
 
   const getInitials = (name: string | null | undefined) => {
     if (!name) return '..';
@@ -36,7 +60,7 @@ const Forum = () => {
   };
 
   const fetchTopics = useCallback(async () => {
-    setLoading(true);
+    setLoadingTopics(true);
     let query = supabase
       .from('forum_topics')
       .select('id, title, created_at, cliente:user_id ( nome, apelido, avatar_url ), forum_comments ( count )')
@@ -47,96 +71,223 @@ const Forum = () => {
     }
 
     const { data, error } = await query;
-
-    if (error) {
-      console.error('Error fetching topics:', error);
-    } else {
-      setTopics(data as unknown as Topic[]);
-    }
-    setLoading(false);
+    if (error) console.error('Error fetching topics:', error);
+    else setTopics(data as unknown as Topic[]);
+    setLoadingTopics(false);
   }, [searchTerm]);
+
+  const fetchTopicDetail = useCallback(async (id: string) => {
+    setLoadingTopicDetail(true);
+    setSelectedTopic(null);
+    setComments([]);
+
+    const { data: topicData, error: topicError } = await supabase
+      .from('forum_topics')
+      .select('*, cliente:user_id ( nome, apelido, avatar_url )')
+      .eq('id', id)
+      .single();
+
+    if (topicError || !topicData) {
+      showError('Tópico não encontrado.');
+      navigate('/forum');
+      return;
+    }
+    setSelectedTopic(topicData as Topic);
+
+    const { data: commentsData, error: commentsError } = await supabase
+      .from('forum_comments')
+      .select('*, cliente:user_id ( nome, apelido, avatar_url )')
+      .eq('topic_id', id)
+      .order('created_at', { ascending: true });
+    
+    if (commentsError) showError('Erro ao carregar comentários.');
+    else setComments(commentsData as Comment[]);
+    
+    setLoadingTopicDetail(false);
+  }, [navigate]);
 
   useEffect(() => {
     const getUser = async () => {
       const { data: { user } } = await supabase.auth.getUser();
-      if (!user) {
-        navigate('/login');
-      } else {
-        setUser(user);
-      }
+      if (!user) navigate('/login');
+      else setUser(user);
     };
     getUser();
   }, [navigate]);
 
   useEffect(() => {
     if (user) {
-      const delayDebounceFn = setTimeout(() => {
-        fetchTopics();
-      }, 300); // Adiciona um pequeno atraso para não buscar a cada tecla digitada
-
+      const delayDebounceFn = setTimeout(() => fetchTopics(), 300);
       return () => clearTimeout(delayDebounceFn);
     }
   }, [searchTerm, user, fetchTopics]);
 
-  return (
-    <div className="min-h-screen bg-gray-100 p-4 sm:p-6 lg:p-8">
-      <header className="flex flex-col sm:flex-row justify-between items-center gap-4 mb-8">
-        <div className="w-full sm:w-auto">
-            <h1 className="text-3xl font-bold text-gray-800">Fórum da Turma</h1>
-        </div>
-        <div className="w-full sm:w-auto flex flex-col sm:flex-row items-center gap-4">
-            <div className="relative w-full sm:w-64">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                <Input
-                    placeholder="Buscar por título..."
-                    value={searchTerm}
-                    onChange={(e) => setSearchTerm(e.target.value)}
-                    className="pl-10"
-                />
-            </div>
-            <CreateTopicDialog user={user} onSuccess={fetchTopics} />
-        </div>
-      </header>
+  useEffect(() => {
+    if (topicId) {
+      fetchTopicDetail(topicId);
+    } else {
+      setSelectedTopic(null);
+      setComments([]);
+    }
+  }, [topicId, fetchTopicDetail]);
 
-      {loading ? (
-        <div className="flex justify-center items-center py-16">
-          <Loader2 className="h-12 w-12 animate-spin text-gray-500" />
-        </div>
-      ) : (
-        <main className="space-y-4">
-          {topics.length > 0 ? (
-            topics.map(topic => (
-              <Link to={`/forum/${topic.id}`} key={topic.id} className="block">
-                <Card className="hover:bg-gray-50 transition-colors">
-                  <CardHeader>
-                    <CardTitle>{topic.title}</CardTitle>
-                  </CardHeader>
-                  <CardFooter className="flex justify-between items-center text-sm text-muted-foreground">
-                    <div className="flex items-center gap-2">
-                      <Avatar className="h-6 w-6">
-                        <AvatarImage src={topic.cliente?.avatar_url || ''} />
-                        <AvatarFallback>{getInitials(topic.cliente?.apelido || topic.cliente?.nome)}</AvatarFallback>
-                      </Avatar>
-                      <span>{topic.cliente?.apelido || topic.cliente?.nome || 'Aluno'}</span>
-                      <span>•</span>
-                      <span>{new Date(topic.created_at).toLocaleDateString('pt-BR')}</span>
+  const handleSelectTopic = (id: string) => {
+    navigate(`/forum/${id}`);
+  };
+
+  const handleDeleteTopic = async () => {
+    if (!selectedTopic) return;
+    if (window.confirm('Tem certeza que deseja deletar este tópico e todos os seus comentários?')) {
+      const { error } = await supabase.from('forum_topics').delete().eq('id', selectedTopic.id);
+      if (error) showError('Erro ao deletar o tópico.');
+      else {
+        showSuccess('Tópico deletado com sucesso.');
+        navigate('/forum');
+        fetchTopics();
+      }
+    }
+  };
+
+  const handleCreateComment = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!user || !topicId || !newComment.trim()) return;
+
+    const { error } = await supabase
+      .from('forum_comments')
+      .insert({ user_id: user.id, topic_id: topicId, content: newComment });
+
+    if (error) showError('Erro ao publicar comentário.');
+    else {
+      setNewComment('');
+      fetchTopicDetail(topicId);
+    }
+  };
+
+  const handleDeleteComment = async (commentId: string) => {
+    if (window.confirm('Tem certeza que deseja deletar este comentário?')) {
+      const { error } = await supabase.from('forum_comments').delete().eq('id', commentId);
+      if (error) showError('Erro ao deletar o comentário.');
+      else {
+        showSuccess('Comentário deletado.');
+        setComments(comments.filter(c => c.id !== commentId));
+      }
+    }
+  };
+
+  return (
+    <>
+      <EditTopicDialog
+        isOpen={isEditing}
+        onClose={() => setIsEditing(false)}
+        topic={selectedTopic}
+        onSuccess={() => {
+          if (topicId) fetchTopicDetail(topicId);
+          fetchTopics();
+        }}
+      />
+      <div className="h-screen w-screen flex flex-col">
+        <header className="flex justify-between items-center p-4 border-b bg-white">
+            <div className="flex items-center gap-4">
+                <Link to="/dashboard" className="text-sm text-blue-600 hover:underline flex items-center gap-2">
+                    <ArrowLeft size={16} />
+                    Painel
+                </Link>
+                <h1 className="text-xl font-bold text-gray-800 hidden sm:block">Fórum da Turma</h1>
+            </div>
+            <div className="flex items-center gap-4">
+                <div className="relative w-full sm:w-64">
+                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                    <Input placeholder="Buscar..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} className="pl-10" />
+                </div>
+                <CreateTopicDialog user={user} onSuccess={fetchTopics} />
+            </div>
+        </header>
+        <ResizablePanelGroup direction="horizontal" className="flex-1">
+          <ResizablePanel defaultSize={30} minSize={25} maxSize={40}>
+            <div className="flex flex-col h-full bg-gray-50">
+              <div className="p-4 border-b">
+                <h2 className="font-semibold">Tópicos Recentes</h2>
+              </div>
+              <div className="flex-1 overflow-y-auto">
+                {loadingTopics ? <Loader2 className="m-4 h-6 w-6 animate-spin" /> : (
+                  <div className="p-2 space-y-2">
+                    {topics.map(topic => (
+                      <button key={topic.id} onClick={() => handleSelectTopic(topic.id)} className={cn("w-full text-left p-3 rounded-lg transition-colors", topicId === topic.id ? "bg-blue-100" : "hover:bg-gray-100")}>
+                        <p className="font-semibold text-sm truncate">{topic.title}</p>
+                        <div className="flex justify-between items-center text-xs text-muted-foreground mt-2">
+                          <div className="flex items-center gap-2 truncate">
+                            <Avatar className="h-5 w-5"><AvatarImage src={topic.cliente?.avatar_url || ''} /><AvatarFallback>{getInitials(topic.cliente?.apelido)}</AvatarFallback></Avatar>
+                            <span className="truncate">{topic.cliente?.apelido || topic.cliente?.nome || 'Aluno'}</span>
+                          </div>
+                          <div className="flex items-center gap-1 flex-shrink-0"><MessageSquare className="h-3 w-3" />{topic.forum_comments[0]?.count || 0}</div>
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          </ResizablePanel>
+          <ResizableHandle withHandle />
+          <ResizablePanel defaultSize={70}>
+            <div className="h-full flex flex-col bg-white">
+              {loadingTopicDetail ? <div className="flex-1 flex items-center justify-center"><Loader2 className="h-10 w-10 animate-spin" /></div> :
+               !selectedTopic ? <div className="flex-1 flex items-center justify-center text-muted-foreground">Selecione um tópico para ver os detalhes</div> :
+               (
+                <>
+                  <div className="p-4 border-b">
+                    <div className="flex justify-between items-start">
+                      <div>
+                        <h1 className="text-xl font-bold text-gray-800">{selectedTopic.title}</h1>
+                        <div className="flex items-center gap-2 text-sm text-muted-foreground mt-1">
+                          <Avatar className="h-6 w-6"><AvatarImage src={selectedTopic.cliente?.avatar_url || ''} /><AvatarFallback>{getInitials(selectedTopic.cliente?.apelido)}</AvatarFallback></Avatar>
+                          <span>Criado por {selectedTopic.cliente?.apelido || selectedTopic.cliente?.nome} em {new Date(selectedTopic.created_at).toLocaleString('pt-BR')}</span>
+                        </div>
+                      </div>
+                      {user?.id === selectedTopic.user_id && (
+                        <div className="flex gap-2">
+                          <Button variant="outline" size="sm" onClick={() => setIsEditing(true)}><Pencil className="mr-2 h-4 w-4" /> Editar</Button>
+                          <Button variant="destructive" size="sm" onClick={handleDeleteTopic}><Trash2 className="mr-2 h-4 w-4" /> Deletar</Button>
+                        </div>
+                      )}
                     </div>
-                    <div className="flex items-center gap-2">
-                      <MessageSquare className="h-4 w-4" />
-                      <span>{topic.forum_comments[0]?.count || 0} comentários</span>
-                    </div>
-                  </CardFooter>
-                </Card>
-              </Link>
-            ))
-          ) : (
-            <p className="text-center text-gray-500 py-16">
-              {searchTerm ? 'Nenhum tópico encontrado para sua busca.' : 'Nenhum tópico foi criado ainda. Seja o primeiro!'}
-            </p>
-          )}
-        </main>
-      )}
-    </div>
+                  </div>
+                  <div className="flex-1 overflow-y-auto p-4 space-y-4">
+                    <Card>
+                      <CardContent className="p-6 whitespace-pre-wrap">{selectedTopic.content}</CardContent>
+                    </Card>
+                    <h2 className="text-lg font-semibold text-gray-800">Comentários ({comments.length})</h2>
+                    {comments.map(comment => (
+                      <Card key={comment.id}>
+                        <CardHeader className="flex flex-row justify-between items-start p-4">
+                          <div className="flex items-center gap-3">
+                            <Avatar className="h-10 w-10"><AvatarImage src={comment.cliente?.avatar_url || ''} /><AvatarFallback>{getInitials(comment.cliente?.apelido)}</AvatarFallback></Avatar>
+                            <div>
+                              <p className="font-semibold">{comment.cliente?.apelido || comment.cliente?.nome}</p>
+                              <p className="text-xs text-muted-foreground">{new Date(comment.created_at).toLocaleString('pt-BR')}</p>
+                            </div>
+                          </div>
+                          {user?.id === comment.user_id && (
+                            <Button variant="ghost" size="icon" onClick={() => handleDeleteComment(comment.id)}><Trash2 className="h-4 w-4 text-red-500" /></Button>
+                          )}
+                        </CardHeader>
+                        <CardContent className="px-4 pb-4 whitespace-pre-wrap">{comment.content}</CardContent>
+                      </Card>
+                    ))}
+                  </div>
+                  <div className="p-4 border-t bg-gray-50">
+                    <form onSubmit={handleCreateComment} className="space-y-2">
+                      <Textarea value={newComment} onChange={(e) => setNewComment(e.target.value)} placeholder="Escreva sua resposta..." rows={3} />
+                      <Button type="submit" disabled={!newComment.trim()}><Send className="mr-2 h-4 w-4" /> Enviar</Button>
+                    </form>
+                  </div>
+                </>
+               )}
+            </div>
+          </ResizablePanel>
+        </ResizablePanelGroup>
+      </div>
+    </>
   );
 };
 

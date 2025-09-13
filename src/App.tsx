@@ -13,7 +13,6 @@ import LanguageModels from "./pages/LanguageModels";
 import Chat from "./pages/Chat";
 import UpdatePassword from "./pages/UpdatePassword";
 import Forum from "./pages/Forum";
-import TopicDetail from "./pages/TopicDetail";
 import { useEffect, useState } from "react";
 import { supabase } from "./integrations/supabase/client";
 import type { Session } from "@supabase/supabase-js";
@@ -79,7 +78,7 @@ const AppContent = () => {
       />
       <Route 
         path="/forum/:topicId" 
-        element={session ? <TopicDetail /> : <Navigate to="/login" />} 
+        element={session ? <Forum /> : <Navigate to="/login" />} 
       />
       <Route path="*" element={<NotFound />} />
     </Routes>
