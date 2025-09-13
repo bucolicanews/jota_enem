@@ -41,7 +41,7 @@ const Profile = () => {
       setUser(user);
 
       try {
-        // Primeiro buscar o perfil do usuário
+        // Buscar o perfil do usuário
         const { data: profile, error: profileError } = await supabase
           .from('cliente')
           .select('nome, apelido, avatar_url, permissao_id')
@@ -60,7 +60,7 @@ const Profile = () => {
           setApelido(profile.apelido || '');
           setAvatarUrl(profile.avatar_url || '');
 
-          // Agora buscar o nome da permissão separadamente
+          // Buscar o nome da permissão CORRETAMENTE
           if (profile.permissao_id) {
             const { data: permissao, error: permissaoError } = await supabase
               .from('permissoes')
@@ -68,8 +68,15 @@ const Profile = () => {
               .eq('id', profile.permissao_id)
               .single();
 
+            console.log('DEBUG - Permissão buscada:', {
+              permissao_id: profile.permissao_id,
+              permissao_encontrada: permissao,
+              error: permissaoError
+            });
+
             if (!permissaoError && permissao) {
               setPermissaoNome(permissao.nome);
+              console.log('DEBUG - Permissão definida:', permissao.nome);
             } else {
               console.error('Erro ao carregar permissão:', permissaoError);
               setPermissaoNome('Usuário');
