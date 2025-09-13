@@ -15,6 +15,7 @@ import { cn } from '@/lib/utils';
 import type { User } from '@supabase/supabase-js';
 
 interface Profile {
+  id: string;
   nome: string | null;
   apelido: string | null;
   avatar_url: string | null;
@@ -61,18 +62,52 @@ const Forum = () => {
 
   const fetchTopics = useCallback(async () => {
     setLoadingTopics(true);
-    let query = supabase
+    
+    let topicsQuery = supabase
       .from('forum_topics')
-      .select('id, title, created_at, cliente:user_id ( nome, apelido, avatar_url ), forum_comments ( count )')
+      .select('id, user_id, title, created_at, forum_comments(count)')
       .order('created_at', { ascending: false });
 
     if (searchTerm.trim()) {
-      query = query.ilike('title', `%${searchTerm.trim()}%`);
+      topicsQuery = topicsQuery.ilike('title', `%${searchTerm.trim()}%`);
     }
 
-    const { data, error } = await query;
-    if (error) console.error('Error fetching topics:', error);
-    else setTopics(data as unknown as Topic[]);
+    const { data: topicsData, error: topicsError } = await topicsQuery;
+
+    if (topicsError) {
+      console.error('Error fetching topics:', topicsError);
+      showError('Não foi possível carregar os tópicos.');
+      setLoadingTopics(false);
+      return;
+    }
+
+    if (!topicsData || topicsData.length === 0) {
+      setTopics([]);
+      setLoadingTopics(false);
+      return;
+    }
+
+    const userIds = [...new Set(topicsData.map((t: any) => t.user_id))];
+    const { data: profilesData, error: profilesError } = await supabase
+      .from('cliente')
+      .select('id, nome, apelido, avatar_url')
+      .in('id', userIds);
+
+    if (profilesError) {
+      console.error('Error fetching profiles:', profilesError);
+    }
+
+    const profilesById = (profilesData || []).reduce((acc: any, p: Profile) => {
+      acc[p.id] = p;
+      return acc;
+    }, {});
+
+    const topicsWithProfiles = topicsData.map((topic: any) => ({
+      ...topic,
+      cliente: profilesById[topic.user_id] || null,
+    }));
+
+    setTopics(topicsWithProfiles as unknown as Topic[]);
     setLoadingTopics(false);
   }, [searchTerm]);
 
@@ -83,26 +118,59 @@ const Forum = () => {
 
     const { data: topicData, error: topicError } = await supabase
       .from('forum_topics')
-      .select('*, cliente:user_id ( nome, apelido, avatar_url )')
+      .select('*')
       .eq('id', id)
       .single();
 
     if (topicError || !topicData) {
       showError('Tópico não encontrado.');
       navigate('/forum');
+      setLoadingTopicDetail(false);
       return;
     }
-    setSelectedTopic(topicData as Topic);
 
     const { data: commentsData, error: commentsError } = await supabase
       .from('forum_comments')
-      .select('*, cliente:user_id ( nome, apelido, avatar_url )')
+      .select('*')
       .eq('topic_id', id)
       .order('created_at', { ascending: true });
-    
-    if (commentsError) showError('Erro ao carregar comentários.');
-    else setComments(commentsData as Comment[]);
-    
+
+    if (commentsError) {
+      showError('Erro ao carregar comentários.');
+    }
+
+    const userIds = new Set<string>();
+    userIds.add(topicData.user_id);
+    if (commentsData) {
+      commentsData.forEach((c: any) => userIds.add(c.user_id));
+    }
+
+    const { data: profilesData, error: profilesError } = await supabase
+      .from('cliente')
+      .select('id, nome, apelido, avatar_url')
+      .in('id', Array.from(userIds));
+
+    if (profilesError) {
+      showError('Não foi possível carregar os perfis dos usuários.');
+    }
+
+    const profilesById = (profilesData || []).reduce((acc: any, p: Profile) => {
+      acc[p.id] = p;
+      return acc;
+    }, {});
+
+    const topicWithProfile = {
+      ...topicData,
+      cliente: profilesById[topicData.user_id] || null,
+    };
+
+    const commentsWithProfiles = (commentsData || []).map((comment: any) => ({
+      ...comment,
+      cliente: profilesById[comment.user_id] || null,
+    }));
+
+    setSelectedTopic(topicWithProfile as Topic);
+    setComments(commentsWithProfiles as Comment[]);
     setLoadingTopicDetail(false);
   }, [navigate]);
 
