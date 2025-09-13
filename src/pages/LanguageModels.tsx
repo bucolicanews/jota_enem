@@ -8,7 +8,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useNavigate, Link } from 'react-router-dom';
 import { showSuccess, showError } from '@/utils/toast';
-import { ArrowLeft, Trash2, KeyRound, PlusCircle } from 'lucide-react';
+import { ArrowLeft, Trash2, PlusCircle } from 'lucide-react';
 import type { User } from '@supabase/supabase-js';
 
 interface LanguageModel {
@@ -16,7 +16,15 @@ interface LanguageModel {
   provider: string;
   api_key: string;
   created_at: string;
+  model_name: string | null;
+  model_variant: string | null;
 }
+
+const MODEL_VARIANTS: Record<string, string[]> = {
+  OpenAI: ['gpt-4-turbo', 'gpt-4', 'gpt-3.5-turbo'],
+  'Google Gemini': ['gemini-1.5-pro-latest', 'gemini-1.0-pro', 'gemini-1.5-flash-latest'],
+  Anthropic: ['claude-3-opus-20240229', 'claude-3-sonnet-20240229', 'claude-3-haiku-20240307'],
+};
 
 const LanguageModels = () => {
   const navigate = useNavigate();
@@ -25,6 +33,8 @@ const LanguageModels = () => {
   const [loading, setLoading] = useState(true);
   const [provider, setProvider] = useState('');
   const [apiKey, setApiKey] = useState('');
+  const [modelName, setModelName] = useState('');
+  const [modelVariant, setModelVariant] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const fetchModels = useCallback(async (userId: string) => {
@@ -56,9 +66,13 @@ const LanguageModels = () => {
     getUserAndModels();
   }, [navigate, fetchModels]);
 
+  useEffect(() => {
+    setModelVariant(''); // Reset variant when provider changes
+  }, [provider]);
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!user || !provider || !apiKey) {
+    if (!user || !provider || !apiKey || !modelName || !modelVariant) {
       showError('Por favor, preencha todos os campos.');
       return;
     }
@@ -68,6 +82,8 @@ const LanguageModels = () => {
       user_id: user.id,
       provider,
       api_key: apiKey,
+      model_name: modelName,
+      model_variant: modelVariant,
     });
 
     if (error) {
@@ -77,6 +93,8 @@ const LanguageModels = () => {
       showSuccess('Chave de API salva com sucesso!');
       setProvider('');
       setApiKey('');
+      setModelName('');
+      setModelVariant('');
       fetchModels(user.id);
     }
     setIsSubmitting(false);
@@ -119,7 +137,16 @@ const LanguageModels = () => {
           </CardHeader>
           <CardContent>
             <form onSubmit={handleSubmit} className="space-y-4">
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="model-name">Nome da IA</Label>
+                  <Input
+                    id="model-name"
+                    value={modelName}
+                    onChange={(e) => setModelName(e.target.value)}
+                    placeholder="Ex: Assistente de Redação"
+                  />
+                </div>
                 <div className="space-y-2">
                   <Label htmlFor="provider">Provedor</Label>
                   <Select value={provider} onValueChange={setProvider}>
@@ -130,6 +157,21 @@ const LanguageModels = () => {
                       <SelectItem value="OpenAI">OpenAI</SelectItem>
                       <SelectItem value="Google Gemini">Google Gemini</SelectItem>
                       <SelectItem value="Anthropic">Anthropic (Claude)</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="model-variant">Modelo Específico</Label>
+                  <Select value={modelVariant} onValueChange={setModelVariant} disabled={!provider}>
+                    <SelectTrigger id="model-variant">
+                      <SelectValue placeholder="Primeiro, escolha um provedor" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {provider && MODEL_VARIANTS[provider]?.map((variant) => (
+                        <SelectItem key={variant} value={variant}>
+                          {variant}
+                        </SelectItem>
+                      ))}
                     </SelectContent>
                   </Select>
                 </div>
@@ -161,8 +203,9 @@ const LanguageModels = () => {
               <Table>
                 <TableHeader>
                   <TableRow>
+                    <TableHead>Nome da IA</TableHead>
                     <TableHead>Provedor</TableHead>
-                    <TableHead>Chave de API</TableHead>
+                    <TableHead>Modelo</TableHead>
                     <TableHead>Data de Cadastro</TableHead>
                     <TableHead className="text-right">Ações</TableHead>
                   </TableRow>
@@ -170,8 +213,9 @@ const LanguageModels = () => {
                 <TableBody>
                   {models.map((model) => (
                     <TableRow key={model.id}>
-                      <TableCell className="font-medium">{model.provider}</TableCell>
-                      <TableCell className="font-mono">••••••••••••••••••••</TableCell>
+                      <TableCell className="font-medium">{model.model_name}</TableCell>
+                      <TableCell>{model.provider}</TableCell>
+                      <TableCell>{model.model_variant}</TableCell>
                       <TableCell>{new Date(model.created_at).toLocaleDateString('pt-BR')}</TableCell>
                       <TableCell className="text-right">
                         <Button variant="ghost" size="icon" onClick={() => handleDelete(model.id)}>
