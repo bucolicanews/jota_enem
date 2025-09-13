@@ -11,6 +11,7 @@ import Profile from "./pages/Profile";
 import Documents from "./pages/Documents";
 import LanguageModels from "./pages/LanguageModels";
 import Chat from "./pages/Chat";
+import UpdatePassword from "./pages/UpdatePassword";
 import { useEffect, useState } from "react";
 import { supabase } from "./integrations/supabase/client";
 import type { Session } from "@supabase/supabase-js";
@@ -50,6 +51,7 @@ const App = () => {
           <Routes>
             <Route path="/" element={<Home />} />
             <Route path="/login" element={<Login />} />
+            <Route path="/update-password" element={<UpdatePassword />} />
             <Route 
               path="/dashboard" 
               element={session ? <Dashboard /> : <Navigate to="/login" />} 
