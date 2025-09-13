@@ -90,6 +90,9 @@ const Chat = () => {
 
     const channel = supabase.channel('chat-room', {
       config: {
+        broadcast: {
+          self: true,
+        },
         presence: {
           key: profile.id,
         },
