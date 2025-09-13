@@ -12,7 +12,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { useNavigate } from 'react-router-dom';
-import { Shield } from 'lucide-react';
+import { Shield, UserPlus } from 'lucide-react';
 import type { User } from '@supabase/supabase-js';
 import { getPermissionStyle } from '@/utils/permissionStyles';
 
@@ -21,6 +21,8 @@ interface Profile {
   apelido: string | null;
   avatar_url: string | null;
   permissao_nome?: string;
+  is_admin?: boolean;
+  is_dev?: boolean;
 }
 
 export function UserNav() {
@@ -36,10 +38,9 @@ export function UserNav() {
         setUser(user);
         
         try {
-          // Buscar perfil do usuário
           const { data: profileData, error: profileError } = await supabase
             .from('cliente')
-            .select('nome, apelido, avatar_url, permissao_id')
+            .select('nome, apelido, avatar_url, permissao_id, is_admin, is_dev')
             .eq('id', user.id)
             .single();
 
@@ -50,7 +51,6 @@ export function UserNav() {
 
           let permissaoNome = 'Usuário';
 
-          // Buscar nome da permissão separadamente
           if (profileData?.permissao_id) {
             const { data: permissaoData, error: permissaoError } = await supabase
               .from('permissoes')
@@ -67,7 +67,9 @@ export function UserNav() {
             nome: profileData?.nome || null,
             apelido: profileData?.apelido || null,
             avatar_url: profileData?.avatar_url || null,
-            permissao_nome: permissaoNome
+            permissao_nome: permissaoNome,
+            is_admin: profileData?.is_admin,
+            is_dev: profileData?.is_dev
           });
 
         } catch (error) {
@@ -108,7 +110,6 @@ export function UserNav() {
 
   return (
     <div className="flex items-center gap-3">
-      {/* Badge de permissão com hover elegante */}
       <div className={`px-3 py-1 rounded-full text-xs font-medium border flex items-center gap-1 transition-all duration-200 hover:scale-105 ${permissionStyle.bgColor} ${permissionStyle.borderColor} ${permissionStyle.color} hover:shadow-md`}>
         <Shield className={`h-3 w-3 ${permissionStyle.iconColor}`} />
         <span className="capitalize font-semibold">
@@ -147,6 +148,12 @@ export function UserNav() {
             <DropdownMenuItem onClick={() => navigate('/perfil')}>
               Meu Perfil
             </DropdownMenuItem>
+            {(profile?.is_admin || profile?.is_dev) && (
+              <DropdownMenuItem onClick={() => navigate('/user-create')}>
+                <UserPlus className="h-4 w-4 mr-2" />
+                Cadastrar Usuário
+              </DropdownMenuItem>
+            )}
           </DropdownMenuGroup>
           <DropdownMenuSeparator />
           <DropdownMenuItem onClick={handleLogout}>
