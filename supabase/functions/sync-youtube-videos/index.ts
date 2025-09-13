@@ -1,4 +1,4 @@
-/// <reference types="https://esm.sh/v135/@supabase/functions-js@2.4.1/src/edge-runtime.d.ts" />
+/// <reference types="https://esm.sh/@supabase/functions-js/src/edge-runtime.d.ts" />
 
 import { serve } from 'https://deno.land/std@0.224.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.0';
@@ -19,6 +19,7 @@ interface YouTubeVideo {
 }
 
 serve(async (req) => {
+  // Handle CORS preflight requests
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders });
   }
@@ -26,6 +27,7 @@ serve(async (req) => {
   try {
     const YOUTUBE_API_KEY = Deno.env.get('YOUTUBE_API_KEY');
     if (!YOUTUBE_API_KEY) {
+      console.error('Edge Function Error: YOUTUBE_API_KEY is not set in Supabase secrets.');
       throw new Error('YouTube API key is not set in Supabase secrets.');
     }
 
@@ -40,7 +42,9 @@ serve(async (req) => {
     const response = await fetch(searchUrl);
     if (!response.ok) {
       const errorData = await response.json();
-      throw new Error(`YouTube API error: ${errorData.error.message}`);
+      const errorMessage = `YouTube API error: ${errorData.error?.message || 'Unknown error'}`;
+      console.error('Edge Function Error:', errorMessage, 'Status:', response.status);
+      throw new Error(errorMessage);
     }
     const searchResult = await response.json();
 
@@ -55,6 +59,7 @@ serve(async (req) => {
     }));
 
     if (fetchedVideos.length === 0) {
+      console.log('Edge Function Info: No new videos found from YouTube API.');
       return new Response(JSON.stringify({ newItemsAdded: 0, message: "No new videos found." }), {
         headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 200,
       });
@@ -67,7 +72,10 @@ serve(async (req) => {
       .select('link')
       .in('link', videoLinks);
 
-    if (selectError) throw selectError;
+    if (selectError) {
+      console.error('Edge Function Error: Supabase select error:', selectError.message);
+      throw selectError;
+    }
 
     const existingLinkSet = new Set(existingVideos.map(v => v.link));
     const newVideosToInsert = fetchedVideos.filter(v => !existingLinkSet.has(v.link));
@@ -78,14 +86,21 @@ serve(async (req) => {
         .from('news_items')
         .insert(newVideosToInsert);
 
-      if (insertError) throw insertError;
+      if (insertError) {
+        console.error('Edge Function Error: Supabase insert error:', insertError.message);
+        throw insertError;
+      }
+      console.log(`Edge Function Info: Inserted ${newVideosToInsert.length} new videos.`);
+    } else {
+      console.log('Edge Function Info: No new videos to insert into the database.');
     }
 
     return new Response(JSON.stringify({ newItemsAdded: newVideosToInsert.length }), {
       headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 200,
     });
 
-  } catch (error) {
+  } catch (error: any) {
+    console.error('Edge Function Uncaught Error:', error.message);
     return new Response(JSON.stringify({ error: error.message }), {
       headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 500,
     });
