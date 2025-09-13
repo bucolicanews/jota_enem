@@ -7,8 +7,16 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { useNavigate } from 'react-router-dom';
 import { showSuccess, showError } from '@/utils/toast';
-import { Pencil, Trash2, Loader2 } from 'lucide-react';
+import { Pencil, Trash2, Loader2, Shield } from 'lucide-react';
 import type { User } from '@supabase/supabase-js';
+
+interface Profile {
+  nome: string | null;
+  apelido: string | null;
+  avatar_url: string | null;
+  permissao_id: string | null;
+  permissao_nome?: string | null;
+}
 
 const Profile = () => {
   const navigate = useNavigate();
@@ -18,6 +26,7 @@ const Profile = () => {
   const [nome, setNome] = useState('');
   const [apelido, setApelido] = useState('');
   const [avatarUrl, setAvatarUrl] = useState('');
+  const [permissaoNome, setPermissaoNome] = useState<string>('');
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const getInitials = (name: string | null | undefined) => {
@@ -38,9 +47,16 @@ const Profile = () => {
       }
       setUser(user);
 
+      // Buscar perfil com join na tabela de permissões
       const { data: profile, error } = await supabase
         .from('cliente')
-        .select('nome, apelido, avatar_url')
+        .select(`
+          nome, 
+          apelido, 
+          avatar_url, 
+          permissao_id,
+          permissoes:nome
+        `)
         .eq('id', user.id)
         .single();
 
@@ -51,6 +67,8 @@ const Profile = () => {
         setNome(profile.nome || '');
         setApelido(profile.apelido || '');
         setAvatarUrl(profile.avatar_url || '');
+        // @ts-ignore - permissoes vem como array do join
+        setPermissaoNome(profile.permissoes?.[0]?.nome || 'Usuário');
       }
       setLoading(false);
     };
@@ -188,6 +206,15 @@ const Profile = () => {
               )}
             </div>
             <input type="file" ref={fileInputRef} className="hidden" accept="image/png, image/jpeg" onChange={handleAvatarUpload} disabled={uploading} />
+          </div>
+
+          {/* Exibir permissão do usuário */}
+          <div className="mb-6 p-3 bg-muted rounded-lg flex items-center gap-2">
+            <Shield className="h-5 w-5 text-primary" />
+            <div>
+              <p className="text-sm font-medium">Nível de Permissão</p>
+              <p className="text-sm text-muted-foreground capitalize">{permissaoNome.toLowerCase()}</p>
+            </div>
           </div>
 
           <form onSubmit={handleUpdateProfile} className="space-y-6">

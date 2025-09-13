@@ -12,12 +12,14 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { useNavigate } from 'react-router-dom';
+import { Shield } from 'lucide-react';
 import type { User } from '@supabase/supabase-js';
 
 interface Profile {
   nome: string | null;
   apelido: string | null;
   avatar_url: string | null;
+  permissao_nome?: string | null;
 }
 
 export function UserNav() {
@@ -32,10 +34,25 @@ export function UserNav() {
         setUser(user);
         const { data: profileData } = await supabase
           .from('cliente')
-          .select('nome, apelido, avatar_url')
+          .select(`
+            nome, 
+            apelido, 
+            avatar_url,
+            permissoes:nome
+          `)
           .eq('id', user.id)
           .single();
-        setProfile(profileData);
+        
+        if (profileData) {
+          // @ts-ignore - permissoes vem como array do join
+          const permissaoNome = profileData.permissoes?.[0]?.nome || 'Usuário';
+          setProfile({
+            nome: profileData.nome,
+            apelido: profileData.apelido,
+            avatar_url: profileData.avatar_url,
+            permissao_nome: permissaoNome
+          });
+        }
       }
     };
     fetchUserAndProfile();
@@ -74,6 +91,14 @@ export function UserNav() {
             <p className="text-xs leading-none text-muted-foreground">
               {user?.email}
             </p>
+            {profile?.permissao_nome && (
+              <div className="flex items-center gap-1 mt-1">
+                <Shield className="h-3 w-3 text-muted-foreground" />
+                <span className="text-xs text-muted-foreground capitalize">
+                  {profile.permissao_nome.toLowerCase()}
+                </span>
+              </div>
+            )}
           </div>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
