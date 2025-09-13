@@ -1,8 +1,10 @@
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
-import { useNavigate } from 'react-router-dom';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { useNavigate, Link } from 'react-router-dom';
 import { useEffect, useState } from 'react';
 import type { User } from '@supabase/supabase-js';
+import { FileText, Target, BarChart3, User as UserIcon } from 'lucide-react';
 
 const Dashboard = () => {
   const navigate = useNavigate();
@@ -11,10 +13,14 @@ const Dashboard = () => {
   useEffect(() => {
     const getUser = async () => {
       const { data: { user } } = await supabase.auth.getUser();
-      setUser(user);
+      if (!user) {
+        navigate('/login');
+      } else {
+        setUser(user);
+      }
     };
     getUser();
-  }, []);
+  }, [navigate]);
 
   const handleLogout = async () => {
     await supabase.auth.signOut();
@@ -22,14 +28,81 @@ const Dashboard = () => {
   };
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center bg-gray-100 p-4">
-      <div className="text-center max-w-2xl w-full">
-        <h1 className="text-4xl font-bold mb-4">Seu Painel - JOTA ENEM</h1>
+    <div className="min-h-screen bg-gray-100 p-4 sm:p-6 lg:p-8">
+      <header className="flex justify-between items-center mb-8">
+        <h1 className="text-3xl font-bold text-gray-800">
+          Painel JOTA ENEM
+        </h1>
+        <Button onClick={handleLogout} variant="outline">Sair</Button>
+      </header>
+
+      <main>
         <p className="text-xl text-gray-600 mb-8">
-          Bem-vindo(a), {user?.email}!
+          Bem-vindo(a) de volta, {user?.email}! O que vamos estudar hoje?
         </p>
-        <Button onClick={handleLogout}>Sair</Button>
-      </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+          {/* Card Simulados */}
+          <Link to="/simulados" className="transform hover:-translate-y-1 transition-transform duration-300">
+            <Card className="h-full hover:shadow-xl transition-shadow duration-300">
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-base font-semibold">Simulados</CardTitle>
+                <FileText className="h-5 w-5 text-blue-500" />
+              </CardHeader>
+              <CardContent>
+                <p className="text-sm text-muted-foreground">
+                  Teste seus conhecimentos com provas completas.
+                </p>
+              </CardContent>
+            </Card>
+          </Link>
+
+          {/* Card Questões */}
+          <Link to="/questoes" className="transform hover:-translate-y-1 transition-transform duration-300">
+            <Card className="h-full hover:shadow-xl transition-shadow duration-300">
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-base font-semibold">Questões</CardTitle>
+                <Target className="h-5 w-5 text-green-500" />
+              </CardHeader>
+              <CardContent>
+                <p className="text-sm text-muted-foreground">
+                  Pratique com exercícios de matérias específicas.
+                </p>
+              </CardContent>
+            </Card>
+          </Link>
+
+          {/* Card Desempenho */}
+          <Link to="/desempenho" className="transform hover:-translate-y-1 transition-transform duration-300">
+            <Card className="h-full hover:shadow-xl transition-shadow duration-300">
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-base font-semibold">Desempenho</CardTitle>
+                <BarChart3 className="h-5 w-5 text-yellow-500" />
+              </CardHeader>
+              <CardContent>
+                <p className="text-sm text-muted-foreground">
+                  Acompanhe seu progresso e evolução nos estudos.
+                </p>
+              </CardContent>
+            </Card>
+          </Link>
+
+          {/* Card Perfil */}
+          <Link to="/perfil" className="transform hover:-translate-y-1 transition-transform duration-300">
+            <Card className="h-full hover:shadow-xl transition-shadow duration-300">
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-base font-semibold">Meu Perfil</CardTitle>
+                <UserIcon className="h-5 w-5 text-purple-500" />
+              </CardHeader>
+              <CardContent>
+                <p className="text-sm text-muted-foreground">
+                  Gerencie suas informações e configurações.
+                </p>
+              </CardContent>
+            </Card>
+          </Link>
+        </div>
+      </main>
     </div>
   );
 };
