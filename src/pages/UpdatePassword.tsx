@@ -1,12 +1,12 @@
 import { useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { showSuccess, showError } from '@/utils/toast';
 import { Loader2 } from 'lucide-react';
+import { PasswordInput } from '@/components/ui/password-input';
 
 const UpdatePassword = () => {
   const navigate = useNavigate();
@@ -23,9 +23,9 @@ const UpdatePassword = () => {
       showError(error.message || 'Não foi possível atualizar sua senha.');
       console.error('Password update error:', error);
     } else {
-      showSuccess('Senha atualizada com sucesso! Redirecionando...');
+      showSuccess('Senha atualizada com sucesso! Redirecionando para o login...');
       setTimeout(() => {
-        navigate('/dashboard');
+        navigate('/login');
       }, 2000);
     }
     setLoading(false);
@@ -42,13 +42,13 @@ const UpdatePassword = () => {
           <form onSubmit={handleSubmit} className="space-y-6">
             <div className="space-y-2">
               <Label htmlFor="new-password">Nova Senha</Label>
-              <Input
+              <PasswordInput
                 id="new-password"
-                type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••"
                 required
+                autoComplete="new-password"
               />
             </div>
             <Button type="submit" className="w-full" disabled={loading || !password}>
@@ -56,6 +56,12 @@ const UpdatePassword = () => {
               Salvar Nova Senha
             </Button>
           </form>
+          <div className="mt-4 text-center text-sm">
+            Lembrou sua senha?{' '}
+            <Link to="/login" className="underline">
+              Voltar para o login
+            </Link>
+          </div>
         </CardContent>
       </Card>
     </div>

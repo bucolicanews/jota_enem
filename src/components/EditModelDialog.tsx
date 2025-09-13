@@ -7,6 +7,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { showSuccess, showError } from '@/utils/toast';
 import { Loader2 } from 'lucide-react';
+import { PasswordInput } from '@/components/ui/password-input';
 
 interface LanguageModel {
   id: string;
@@ -119,7 +120,7 @@ export const EditModelDialog = ({ model, isOpen, onClose, onSuccess }: EditModel
           </div>
           <div className="space-y-2">
             <Label htmlFor="edit-api-key">Nova Chave de API (Opcional)</Label>
-            <Input id="edit-api-key" type="password" value={apiKey} onChange={(e) => setApiKey(e.target.value)} placeholder="••••••••••••••••" />
+            <PasswordInput id="edit-api-key" value={apiKey} onChange={(e) => setApiKey(e.target.value)} placeholder="••••••••••••••••" />
           </div>
           <DialogFooter>
             <Button type="button" variant="outline" onClick={onClose}>Cancelar</Button>

@@ -13,6 +13,7 @@ import { ArrowLeft, Trash2, PlusCircle, Loader2, Pencil, Wand2 } from 'lucide-re
 import type { User } from '@supabase/supabase-js';
 import { EditModelDialog } from '@/components/EditModelDialog';
 import { cn } from '@/lib/utils';
+import { PasswordInput } from '@/components/ui/password-input';
 
 interface LanguageModel {
   id: string;
@@ -231,7 +232,7 @@ const LanguageModels = () => {
                   </div>
                   <div className="space-y-2 md:col-span-2">
                     <Label htmlFor="api-key">Chave de API</Label>
-                    <Input id="api-key" type="password" value={apiKey} onChange={(e) => setApiKey(e.target.value)} placeholder="Cole sua chave de API aqui" />
+                    <PasswordInput id="api-key" value={apiKey} onChange={(e) => setApiKey(e.target.value)} placeholder="Cole sua chave de API aqui" />
                   </div>
                 </div>
                 <Button type="submit" disabled={isSubmitting}>
