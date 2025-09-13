@@ -19,7 +19,7 @@ interface Profile {
   nome: string | null;
   apelido: string | null;
   avatar_url: string | null;
-  permissao_nome?: string | null;
+  permissao_nome?: string;
 }
 
 export function UserNav() {
@@ -32,25 +32,43 @@ export function UserNav() {
       const { data: { user } } = await supabase.auth.getUser();
       if (user) {
         setUser(user);
-        const { data: profileData } = await supabase
-          .from('cliente')
-          .select(`
-            nome, 
-            apelido, 
-            avatar_url,
-            permissoes:nome
-          `)
-          .eq('id', user.id)
-          .single();
         
-        if (profileData) {
-          // @ts-ignore - permissoes vem como array do join
-          const permissaoNome = profileData.permissoes?.[0]?.nome || 'Usuário';
+        try {
+          const { data: profileData } = await supabase
+            .from('cliente')
+            .select(`
+              nome, 
+              apelido, 
+              avatar_url,
+              permissoes (
+                nome
+              )
+            `)
+            .eq('id', user.id)
+            .single();
+
+          if (profileData) {
+            let permissaoNome = 'Usuário';
+            
+            // Acessar a permissão corretamente
+            if (profileData.permissoes && Array.isArray(profileData.permissoes) && profileData.permissoes.length > 0) {
+              permissaoNome = profileData.permissoes[0].nome;
+            }
+
+            setProfile({
+              nome: profileData.nome,
+              apelido: profileData.apelido,
+              avatar_url: profileData.avatar_url,
+              permissao_nome: permissaoNome
+            });
+          }
+        } catch (error) {
+          console.error('Erro ao carregar perfil:', error);
           setProfile({
-            nome: profileData.nome,
-            apelido: profileData.apelido,
-            avatar_url: profileData.avatar_url,
-            permissao_nome: permissaoNome
+            nome: null,
+            apelido: null,
+            avatar_url: null,
+            permissao_nome: 'Usuário'
           });
         }
       }

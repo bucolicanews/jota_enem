@@ -15,7 +15,10 @@ interface Profile {
   apelido: string | null;
   avatar_url: string | null;
   permissao_id: string | null;
-  permissao_nome?: string | null;
+  permissoes?: {
+    nome: string;
+    descricao: string | null;
+  };
 }
 
 const Profile = () => {
@@ -26,7 +29,7 @@ const Profile = () => {
   const [nome, setNome] = useState('');
   const [apelido, setApelido] = useState('');
   const [avatarUrl, setAvatarUrl] = useState('');
-  const [permissaoNome, setPermissaoNome] = useState<string>('');
+  const [permissaoNome, setPermissaoNome] = useState<string>('Carregando...');
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const getInitials = (name: string | null | undefined) => {
@@ -47,30 +50,45 @@ const Profile = () => {
       }
       setUser(user);
 
-      // Buscar perfil com join na tabela de permissões
-      const { data: profile, error } = await supabase
-        .from('cliente')
-        .select(`
-          nome, 
-          apelido, 
-          avatar_url, 
-          permissao_id,
-          permissoes:nome
-        `)
-        .eq('id', user.id)
-        .single();
+      try {
+        // Buscar perfil com join correto na tabela de permissões
+        const { data: profile, error } = await supabase
+          .from('cliente')
+          .select(`
+            nome, 
+            apelido, 
+            avatar_url, 
+            permissao_id,
+            permissoes (
+              nome,
+              descricao
+            )
+          `)
+          .eq('id', user.id)
+          .single();
 
-      if (error) {
-        showError('Não foi possível carregar seu perfil.');
-        console.error('Error fetching profile:', error);
-      } else if (profile) {
-        setNome(profile.nome || '');
-        setApelido(profile.apelido || '');
-        setAvatarUrl(profile.avatar_url || '');
-        // @ts-ignore - permissoes vem como array do join
-        setPermissaoNome(profile.permissoes?.[0]?.nome || 'Usuário');
+        if (error) {
+          console.error('Erro ao carregar perfil:', error);
+          showError('Não foi possível carregar seu perfil.');
+          setPermissaoNome('Usuário');
+        } else if (profile) {
+          setNome(profile.nome || '');
+          setApelido(profile.apelido || '');
+          setAvatarUrl(profile.avatar_url || '');
+          
+          // Acessar a permissão corretamente
+          if (profile.permissoes && Array.isArray(profile.permissoes) && profile.permissoes.length > 0) {
+            setPermissaoNome(profile.permissoes[0].nome);
+          } else {
+            setPermissaoNome('Usuário');
+          }
+        }
+      } catch (error) {
+        console.error('Erro no fetch do perfil:', error);
+        setPermissaoNome('Usuário');
+      } finally {
+        setLoading(false);
       }
-      setLoading(false);
     };
 
     fetchProfile();
@@ -99,7 +117,7 @@ const Profile = () => {
     }
 
     const file = event.target.files[0];
-    if (file.size > 5 * 1024 * 1024) { // 5MB limit
+    if (file.size > 5 * 1024 * 1024) {
         showError("A imagem é muito grande. O limite é 5MB.");
         return;
     }
