@@ -1,67 +1,121 @@
-import { Auth } from '@supabase/auth-ui-react';
-import { ThemeSupa } from '@supabase/auth-ui-shared';
+import { useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useNavigate } from 'react-router-dom';
-import { useEffect } from 'react';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { PasswordInput } from '@/components/ui/password-input';
+import { showSuccess, showError } from '@/utils/toast';
+import { Loader2 } from 'lucide-react';
 
 const Login = () => {
   const navigate = useNavigate();
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [loading, setLoading] = useState(false);
 
-  useEffect(() => {
-    const checkSession = async () => {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (session) {
-        navigate('/dashboard');
-      }
-    };
-    checkSession();
-  }, [navigate]);
+  const handleSignUp = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoading(true);
+    const { error } = await supabase.auth.signUp({
+      email,
+      password,
+    });
+    if (error) {
+      showError(error.message);
+    } else {
+      showSuccess('Cadastro realizado! Verifique seu e-mail para confirmação.');
+    }
+    setLoading(false);
+  };
+
+  const handleSignIn = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoading(true);
+    const { error } = await supabase.auth.signInWithPassword({
+      email,
+      password,
+    });
+    if (error) {
+      showError(error.message);
+    } else {
+      navigate('/dashboard');
+    }
+    setLoading(false);
+  };
+
+  const handlePasswordReset = async () => {
+    if (!email) {
+      showError('Por favor, digite seu e-mail para redefinir a senha.');
+      return;
+    }
+    setLoading(true);
+    const { error } = await supabase.auth.resetPasswordForEmail(email, {
+      redirectTo: `${window.location.origin}/update-password`,
+    });
+    if (error) {
+      showError(error.message);
+    } else {
+      showSuccess('Link para redefinição de senha enviado para o seu e-mail.');
+    }
+    setLoading(false);
+  };
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-gray-50">
-      <div className="w-full max-w-md p-8 space-y-8 bg-white rounded-lg shadow-md">
-        <h2 className="text-2xl font-bold text-center">JOTA ENEM - Login</h2>
-        <Auth
-          supabaseClient={supabase}
-          appearance={{ theme: ThemeSupa }}
-          providers={[]}
-          theme="light"
-          localization={{
-            variables: {
-              sign_in: {
-                email_label: 'Seu email',
-                password_label: 'Sua senha',
-                button_label: 'Entrar',
-                social_provider_text: 'Entrar com',
-                link_text: 'Já tem uma conta? Entre',
-                loading_button_label: 'Entrando...'
-              },
-              sign_up: {
-                email_label: 'Seu email',
-                password_label: 'Sua senha',
-                button_label: 'Cadastrar',
-                social_provider_text: 'Cadastrar com',
-                link_text: 'Não tem uma conta? Cadastre-se',
-                loading_button_label: 'Cadastrando...',
-                confirmation_text: 'Verifique seu e-mail para o link de confirmação'
-              },
-              forgotten_password: {
-                email_label: 'Seu email',
-                button_label: 'Enviar instruções para resetar senha',
-                link_text: 'Esqueceu sua senha?',
-                confirmation_text: 'Verifique seu e-mail para o link de redefinição de senha'
-              },
-              update_password: {
-                password_label: 'Nova senha',
-                password_input_placeholder: 'Sua nova senha',
-                button_label: 'Atualizar senha',
-                loading_button_label: 'Atualizando senha...',
-                confirmation_text: 'Sua senha foi atualizada'
-              },
-            },
-          }}
-        />
-      </div>
+      <Card className="w-full max-w-md">
+        <CardHeader className="text-center">
+          <CardTitle className="text-2xl">JOTA ENEM</CardTitle>
+          <CardDescription>Acesse sua conta ou cadastre-se para começar</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <Tabs defaultValue="signin" className="w-full">
+            <TabsList className="grid w-full grid-cols-2">
+              <TabsTrigger value="signin">Entrar</TabsTrigger>
+              <TabsTrigger value="signup">Cadastre-se</TabsTrigger>
+            </TabsList>
+            <TabsContent value="signin">
+              <form onSubmit={handleSignIn} className="space-y-4 pt-4">
+                <div className="space-y-2">
+                  <Label htmlFor="signin-email">Email</Label>
+                  <Input id="signin-email" type="email" placeholder="seu@email.com" required value={email} onChange={(e) => setEmail(e.target.value)} />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="signin-password">Senha</Label>
+                  <PasswordInput id="signin-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
+                </div>
+                <Button type="submit" className="w-full" disabled={loading}>
+                  {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                  Entrar
+                </Button>
+                <div className="text-center text-sm">
+                  <button type="button" onClick={handlePasswordReset} className="underline" disabled={loading}>
+                    Esqueceu sua senha?
+                  </button>
+                </div>
+              </form>
+            </TabsContent>
+            <TabsContent value="signup">
+              <form onSubmit={handleSignUp} className="space-y-4 pt-4">
+                <div className="space-y-2">
+                  <Label htmlFor="signup-email">Email</Label>
+                  <Input id="signup-email" type="email" placeholder="seu@email.com" required value={email} onChange={(e) => setEmail(e.target.value)} />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="signup-password">Senha</Label>
+                  <PasswordInput id="signup-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
+                </div>
+                <Button type="submit" className="w-full" disabled={loading}>
+                  {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                  Criar Conta
+                </Button>
+              </form>
+            </TabsContent>
+          </Tabs>
+        </CardContent>
+      </Card>
     </div>
   );
 };
