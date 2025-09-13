@@ -9,13 +9,7 @@ import { useNavigate } from 'react-router-dom';
 import { showSuccess, showError } from '@/utils/toast';
 import { Pencil, Trash2, Loader2, Shield } from 'lucide-react';
 import type { User } from '@supabase/supabase-js';
-
-interface Profile {
-  nome: string | null;
-  apelido: string | null;
-  avatar_url: string | null;
-  permissao_id: string | null;
-}
+import { getPermissionStyle } from '@/utils/permissionStyles';
 
 const Profile = () => {
   const navigate = useNavigate();
@@ -187,6 +181,8 @@ const Profile = () => {
     }
   };
 
+  const permissionStyle = getPermissionStyle(permissaoNome);
+
   if (loading) {
     return <div>Carregando perfil...</div>;
   }
@@ -227,12 +223,14 @@ const Profile = () => {
             <input type="file" ref={fileInputRef} className="hidden" accept="image/png, image/jpeg" onChange={handleAvatarUpload} disabled={uploading} />
           </div>
 
-          {/* Exibir permissão do usuário */}
-          <div className="mb-6 p-3 bg-muted rounded-lg flex items-center gap-2">
-            <Shield className="h-5 w-5 text-primary" />
+          {/* Exibir permissão do usuário com cores elegantes */}
+          <div className={`mb-6 p-3 rounded-lg flex items-center gap-2 border ${permissionStyle.bgColor} ${permissionStyle.borderColor}`}>
+            <Shield className={`h-5 w-5 ${permissionStyle.iconColor}`} />
             <div>
-              <p className="text-sm font-medium">Nível de Permissão</p>
-              <p className="text-sm text-muted-foreground capitalize">{permissaoNome.toLowerCase()}</p>
+              <p className={`text-sm font-medium ${permissionStyle.color}`}>Nível de Permissão</p>
+              <p className={`text-sm font-semibold ${permissionStyle.color}`}>
+                {permissaoNome.toLowerCase()}
+              </p>
             </div>
           </div>
 

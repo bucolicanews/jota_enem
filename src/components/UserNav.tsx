@@ -14,6 +14,7 @@ import {
 import { useNavigate } from 'react-router-dom';
 import { Shield } from 'lucide-react';
 import type { User } from '@supabase/supabase-js';
+import { getPermissionStyle } from '@/utils/permissionStyles';
 
 interface Profile {
   nome: string | null;
@@ -91,6 +92,7 @@ export function UserNav() {
   };
 
   const displayName = profile?.apelido || profile?.nome || user?.email;
+  const permissionStyle = profile?.permissao_nome ? getPermissionStyle(profile.permissao_nome) : getPermissionStyle('Usuário');
 
   return (
     <DropdownMenu>
@@ -111,8 +113,8 @@ export function UserNav() {
             </p>
             {profile?.permissao_nome && (
               <div className="flex items-center gap-1 mt-1">
-                <Shield className="h-3 w-3 text-muted-foreground" />
-                <span className="text-xs text-muted-foreground capitalize">
+                <Shield className={`h-3 w-3 ${permissionStyle.iconColor}`} />
+                <span className={`text-xs font-medium capitalize ${permissionStyle.color}`}>
                   {profile.permissao_nome.toLowerCase()}
                 </span>
               </div>
