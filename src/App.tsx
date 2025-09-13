@@ -9,6 +9,7 @@ import NotFound from "./pages/NotFound";
 import Login from "./pages/Login";
 import Profile from "./pages/Profile";
 import Documents from "./pages/Documents";
+import LanguageModels from "./pages/LanguageModels";
 import { useEffect, useState } from "react";
 import { supabase } from "./integrations/supabase/client";
 import type { Session } from "@supabase/supabase-js";
@@ -59,6 +60,10 @@ const App = () => {
             <Route 
               path="/documentos" 
               element={session ? <Documents /> : <Navigate to="/login" />} 
+            />
+            <Route 
+              path="/language-models" 
+              element={session ? <LanguageModels /> : <Navigate to="/login" />} 
             />
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
             <Route path="*" element={<NotFound />} />
