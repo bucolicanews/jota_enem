@@ -4,8 +4,8 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Send, ArrowLeft, Loader2 } from 'lucide-react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Send, Loader2 } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 import type { User } from '@supabase/supabase-js';
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@/components/ui/resizable';
 
@@ -184,105 +184,96 @@ const Chat = () => {
   };
 
   return (
-    <div className="h-screen w-screen flex">
-      <ResizablePanelGroup direction="horizontal" className="h-full w-full">
-        <ResizablePanel defaultSize={25} minSize={20} maxSize={30}>
-          <div className="flex flex-col h-full bg-gray-50 border-r p-4">
-            <h2 className="text-xl font-bold mb-4">Alunos Online ({onlineUsers.length})</h2>
-            <div className="flex-1 overflow-y-auto space-y-3">
-              {onlineUsers.map(u => (
-                <div key={u.id} className="flex items-center gap-3 p-2 rounded-md hover:bg-gray-200">
-                  <Avatar className="relative">
-                    <AvatarImage src={u.avatar_url} alt={u.displayName} />
-                    <AvatarFallback>{getInitials(u.displayName)}</AvatarFallback>
-                    <span className="absolute bottom-0 right-0 block h-3 w-3 rounded-full bg-green-500 ring-2 ring-white" />
-                  </Avatar>
-                  <span className="font-medium">{u.displayName}</span>
-                </div>
-              ))}
-            </div>
-          </div>
-        </ResizablePanel>
-        <ResizableHandle withHandle />
-        <ResizablePanel defaultSize={75}>
-          <div className="flex flex-col h-screen bg-gray-100 p-4">
-            <header className="flex justify-between items-center mb-4">
-              <h1 className="text-2xl font-bold text-gray-800">Chat da Turma</h1>
-              <Link to="/dashboard" className="text-sm text-blue-600 hover:underline flex items-center justify-center gap-2">
-                <ArrowLeft size={16} />
-                Voltar para o Painel
-              </Link>
-            </header>
-            <Card className="flex-1 flex flex-col">
-              <CardContent className="flex-1 p-6 space-y-4 overflow-y-auto">
-                {loading ? (
-                  <div className="flex justify-center items-center h-full">
-                    <Loader2 className="h-8 w-8 animate-spin text-gray-500" />
-                  </div>
-                ) : (
-                  <>
-                    {messages.map((message) => {
-                      const isCurrentUser = message.user_id === user?.id;
-                      const displayName = isCurrentUser 
-                        ? 'Você' 
-                        : message.cliente?.apelido || message.cliente?.nome || 'Aluno';
-                      const timestamp = new Date(message.created_at).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
-
-                      return (
-                        <div
-                          key={message.id}
-                          className={`flex items-start gap-3 ${isCurrentUser ? 'justify-end' : ''}`}
-                        >
-                          {!isCurrentUser && (
-                            <Avatar className="h-8 w-8">
-                              <AvatarImage src={message.cliente?.avatar_url || ''} alt={displayName} />
-                              <AvatarFallback>{getInitials(displayName)}</AvatarFallback>
-                            </Avatar>
-                          )}
-                          <div className={`flex flex-col gap-1 ${isCurrentUser ? 'items-end' : 'items-start'}`}>
-                            <div
-                              className={`rounded-lg px-3 py-2 max-w-xs md:max-w-md ${
-                                isCurrentUser
-                                  ? 'bg-blue-500 text-white'
-                                  : 'bg-gray-200 text-gray-800'
-                              }`}
-                            >
-                              <p className="text-sm">{message.content}</p>
-                            </div>
-                            <p className="text-xs text-gray-500 px-1">{displayName}, {timestamp}</p>
-                          </div>
-                          {isCurrentUser && (
-                            <Avatar className="h-8 w-8">
-                              <AvatarImage src={profile?.avatar_url || ''} alt={profile?.apelido || profile?.nome || ''} />
-                              <AvatarFallback>{getInitials(profile?.apelido || profile?.nome)}</AvatarFallback>
-                            </Avatar>
-                          )}
-                        </div>
-                      );
-                    })}
-                    <div ref={messagesEndRef} />
-                  </>
-                )}
-              </CardContent>
-              <div className="p-4 border-t">
-                <form onSubmit={handleSendMessage} className="flex items-center gap-2">
-                  <Input
-                    value={newMessage}
-                    onChange={(e) => setNewMessage(e.target.value)}
-                    placeholder="Digite sua mensagem..."
-                    autoComplete="off"
-                    disabled={!user}
-                  />
-                  <Button type="submit" size="icon" disabled={!user || !newMessage.trim()}>
-                    <Send className="h-4 w-4" />
-                  </Button>
-                </form>
+    <ResizablePanelGroup direction="horizontal" className="h-full w-full">
+      <ResizablePanel defaultSize={25} minSize={20} maxSize={30}>
+        <div className="flex flex-col h-full bg-gray-50 border-r p-4">
+          <h2 className="text-xl font-bold mb-4">Alunos Online ({onlineUsers.length})</h2>
+          <div className="flex-1 overflow-y-auto space-y-3">
+            {onlineUsers.map(u => (
+              <div key={u.id} className="flex items-center gap-3 p-2 rounded-md hover:bg-gray-200">
+                <Avatar className="relative">
+                  <AvatarImage src={u.avatar_url} alt={u.displayName} />
+                  <AvatarFallback>{getInitials(u.displayName)}</AvatarFallback>
+                  <span className="absolute bottom-0 right-0 block h-3 w-3 rounded-full bg-green-500 ring-2 ring-white" />
+                </Avatar>
+                <span className="font-medium">{u.displayName}</span>
               </div>
-            </Card>
+            ))}
           </div>
-        </ResizablePanel>
-      </ResizablePanelGroup>
-    </div>
+        </div>
+      </ResizablePanel>
+      <ResizableHandle withHandle />
+      <ResizablePanel defaultSize={75}>
+        <div className="flex flex-col h-full">
+          <Card className="flex-1 flex flex-col m-4">
+            <CardContent className="flex-1 p-6 space-y-4 overflow-y-auto">
+              {loading ? (
+                <div className="flex justify-center items-center h-full">
+                  <Loader2 className="h-8 w-8 animate-spin text-gray-500" />
+                </div>
+              ) : (
+                <>
+                  {messages.map((message) => {
+                    const isCurrentUser = message.user_id === user?.id;
+                    const displayName = isCurrentUser 
+                      ? 'Você' 
+                      : message.cliente?.apelido || message.cliente?.nome || 'Aluno';
+                    const timestamp = new Date(message.created_at).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+
+                    return (
+                      <div
+                        key={message.id}
+                        className={`flex items-start gap-3 ${isCurrentUser ? 'justify-end' : ''}`}
+                      >
+                        {!isCurrentUser && (
+                          <Avatar className="h-8 w-8">
+                            <AvatarImage src={message.cliente?.avatar_url || ''} alt={displayName} />
+                            <AvatarFallback>{getInitials(displayName)}</AvatarFallback>
+                          </Avatar>
+                        )}
+                        <div className={`flex flex-col gap-1 ${isCurrentUser ? 'items-end' : 'items-start'}`}>
+                          <div
+                            className={`rounded-lg px-3 py-2 max-w-xs md:max-w-md ${
+                              isCurrentUser
+                                ? 'bg-blue-500 text-white'
+                                : 'bg-gray-200 text-gray-800'
+                            }`}
+                          >
+                            <p className="text-sm">{message.content}</p>
+                          </div>
+                          <p className="text-xs text-gray-500 px-1">{displayName}, {timestamp}</p>
+                        </div>
+                        {isCurrentUser && (
+                          <Avatar className="h-8 w-8">
+                            <AvatarImage src={profile?.avatar_url || ''} alt={profile?.apelido || profile?.nome || ''} />
+                            <AvatarFallback>{getInitials(profile?.apelido || profile?.nome)}</AvatarFallback>
+                          </Avatar>
+                        )}
+                      </div>
+                    );
+                  })}
+                  <div ref={messagesEndRef} />
+                </>
+              )}
+            </CardContent>
+            <div className="p-4 border-t">
+              <form onSubmit={handleSendMessage} className="flex items-center gap-2">
+                <Input
+                  value={newMessage}
+                  onChange={(e) => setNewMessage(e.target.value)}
+                  placeholder="Digite sua mensagem..."
+                  autoComplete="off"
+                  disabled={!user}
+                />
+                <Button type="submit" size="icon" disabled={!user || !newMessage.trim()}>
+                  <Send className="h-4 w-4" />
+                </Button>
+              </form>
+            </div>
+          </Card>
+        </div>
+      </ResizablePanel>
+    </ResizablePanelGroup>
   );
 };
 

@@ -3,9 +3,9 @@ import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { showSuccess, showError } from '@/utils/toast';
-import { ArrowLeft, UploadCloud, File, Trash2, Loader2, CheckCircle2, Download } from 'lucide-react';
+import { UploadCloud, File, Trash2, Loader2, CheckCircle2, Download } from 'lucide-react';
 import type { User } from '@supabase/supabase-js';
 
 interface Document {
@@ -198,102 +198,92 @@ const Documents = () => {
   }
 
   return (
-    <div className="min-h-screen bg-gray-100 p-4 sm:p-6 lg:p-8">
-      <header className="flex justify-between items-center mb-8">
-        <h1 className="text-3xl font-bold text-gray-800">Meus Documentos</h1>
-        <Link to="/dashboard" className="text-sm text-blue-600 hover:underline flex items-center justify-center gap-2">
-          <ArrowLeft size={16} />
-          Voltar para o Painel
-        </Link>
-      </header>
-
-      <main className="space-y-8">
-        <Card>
-          <CardHeader>
-            <CardTitle>Enviar Novo Documento</CardTitle>
-            <CardDescription>Arraste um arquivo ou clique para selecionar. Limite de 50MB.</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div
-              onDragEnter={onDragEnter}
-              onDragLeave={onDragLeave}
-              onDragOver={onDragOver}
-              onDrop={onDrop}
-              className={`border-2 border-dashed rounded-lg p-12 text-center cursor-pointer transition-colors ${getDropzoneClassName()}`}
-              onClick={() => !uploading && document.getElementById('file-upload-input')?.click()}
-            >
-              <input
-                type="file"
-                id="file-upload-input"
-                className="hidden"
-                onChange={(e) => e.target.files && e.target.files.length > 0 && handleFileUpload(e.target.files[0])}
-                disabled={uploading}
-              />
-              {uploading ? (
-                <>
-                  <Loader2 className="mx-auto h-12 w-12 text-yellow-500 animate-spin" />
-                  <p className="mt-2 text-sm text-yellow-600">Enviando...</p>
-                </>
-              ) : uploadSuccess ? (
-                <>
-                  <CheckCircle2 className="mx-auto h-12 w-12 text-green-500" />
-                  <p className="mt-2 text-sm text-green-600">Arquivo enviado com sucesso!</p>
-                </>
-              ) : (
-                <>
-                  <UploadCloud className="mx-auto h-12 w-12 text-gray-400" />
-                  <p className="mt-2 text-sm text-gray-600">
-                    Arraste e solte um arquivo aqui, ou clique para selecionar
-                  </p>
-                </>
-              )}
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle>Documentos Enviados</CardTitle>
-          </CardHeader>
-          <CardContent>
-            {documents.length > 0 ? (
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Nome do Arquivo</TableHead>
-                    <TableHead>Tamanho</TableHead>
-                    <TableHead>Data de Envio</TableHead>
-                    <TableHead className="text-right">Ações</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {documents.map((doc) => (
-                    <TableRow key={doc.id}>
-                      <TableCell className="font-medium flex items-center gap-2">
-                        <File className="h-4 w-4 text-gray-500" />
-                        {doc.file_name}
-                      </TableCell>
-                      <TableCell>{formatBytes(doc.file_size)}</TableCell>
-                      <TableCell>{new Date(doc.created_at).toLocaleDateString('pt-BR')}</TableCell>
-                      <TableCell className="text-right">
-                        <Button variant="ghost" size="icon" onClick={() => handleDownload(doc)}>
-                          <Download className="h-4 w-4 text-blue-500" />
-                        </Button>
-                        <Button variant="ghost" size="icon" onClick={() => handleDelete(doc)}>
-                          <Trash2 className="h-4 w-4 text-red-500" />
-                        </Button>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
+    <main className="space-y-8">
+      <Card>
+        <CardHeader>
+          <CardTitle>Enviar Novo Documento</CardTitle>
+          <CardDescription>Arraste um arquivo ou clique para selecionar. Limite de 50MB.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div
+            onDragEnter={onDragEnter}
+            onDragLeave={onDragLeave}
+            onDragOver={onDragOver}
+            onDrop={onDrop}
+            className={`border-2 border-dashed rounded-lg p-12 text-center cursor-pointer transition-colors ${getDropzoneClassName()}`}
+            onClick={() => !uploading && document.getElementById('file-upload-input')?.click()}
+          >
+            <input
+              type="file"
+              id="file-upload-input"
+              className="hidden"
+              onChange={(e) => e.target.files && e.target.files.length > 0 && handleFileUpload(e.target.files[0])}
+              disabled={uploading}
+            />
+            {uploading ? (
+              <>
+                <Loader2 className="mx-auto h-12 w-12 text-yellow-500 animate-spin" />
+                <p className="mt-2 text-sm text-yellow-600">Enviando...</p>
+              </>
+            ) : uploadSuccess ? (
+              <>
+                <CheckCircle2 className="mx-auto h-12 w-12 text-green-500" />
+                <p className="mt-2 text-sm text-green-600">Arquivo enviado com sucesso!</p>
+              </>
             ) : (
-              <p className="text-center text-gray-500 py-8">Nenhum documento encontrado.</p>
+              <>
+                <UploadCloud className="mx-auto h-12 w-12 text-gray-400" />
+                <p className="mt-2 text-sm text-gray-600">
+                  Arraste e solte um arquivo aqui, ou clique para selecionar
+                </p>
+              </>
             )}
-          </CardContent>
-        </Card>
-      </main>
-    </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Documentos Enviados</CardTitle>
+        </CardHeader>
+        <CardContent>
+          {documents.length > 0 ? (
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Nome do Arquivo</TableHead>
+                  <TableHead>Tamanho</TableHead>
+                  <TableHead>Data de Envio</TableHead>
+                  <TableHead className="text-right">Ações</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {documents.map((doc) => (
+                  <TableRow key={doc.id}>
+                    <TableCell className="font-medium flex items-center gap-2">
+                      <File className="h-4 w-4 text-gray-500" />
+                      {doc.file_name}
+                    </TableCell>
+                    <TableCell>{formatBytes(doc.file_size)}</TableCell>
+                    <TableCell>{new Date(doc.created_at).toLocaleDateString('pt-BR')}</TableCell>
+                    <TableCell className="text-right">
+                      <Button variant="ghost" size="icon" onClick={() => handleDownload(doc)}>
+                        <Download className="h-4 w-4 text-blue-500" />
+                      </Button>
+                      <Button variant="ghost" size="icon" onClick={() => handleDelete(doc)}>
+                        <Trash2 className="h-4 w-4 text-red-500" />
+                      </Button>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          ) : (
+            <p className="text-center text-gray-500 py-8">Nenhum documento encontrado.</p>
+          )}
+        </CardContent>
+      </Card>
+    </main>
   );
 };
 

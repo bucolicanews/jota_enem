@@ -16,6 +16,8 @@ import Forum from "./pages/Forum";
 import { useEffect, useState } from "react";
 import { supabase } from "./integrations/supabase/client";
 import type { Session } from "@supabase/supabase-js";
+import { MainLayout } from "./components/MainLayout";
+import { UserNav } from "./components/UserNav";
 
 const queryClient = new QueryClient();
 
@@ -54,31 +56,31 @@ const AppContent = () => {
       <Route path="/update-password" element={<UpdatePassword />} />
       <Route 
         path="/dashboard" 
-        element={session ? <Dashboard /> : <Navigate to="/login" />} 
+        element={session ? <MainLayout title="Painel JOTA ENEM" showBackButton={false} actions={<UserNav />}><Dashboard /></MainLayout> : <Navigate to="/login" />} 
       />
       <Route 
         path="/perfil" 
-        element={session ? <Profile /> : <Navigate to="/login" />} 
+        element={session ? <MainLayout title="Meu Perfil"><Profile /></MainLayout> : <Navigate to="/login" />} 
       />
       <Route 
         path="/documentos" 
-        element={session ? <Documents /> : <Navigate to="/login" />} 
+        element={session ? <MainLayout title="Meus Documentos"><Documents /></MainLayout> : <Navigate to="/login" />} 
       />
       <Route 
         path="/language-models" 
-        element={session ? <LanguageModels /> : <Navigate to="/login" />} 
+        element={session ? <MainLayout title="Modelos de IA"><LanguageModels /></MainLayout> : <Navigate to="/login" />} 
       />
       <Route 
         path="/chat" 
-        element={session ? <Chat /> : <Navigate to="/login" />} 
+        element={session ? <MainLayout title="Chat da Turma" useContainer={false}><Chat /></MainLayout> : <Navigate to="/login" />} 
       />
       <Route 
         path="/forum" 
-        element={session ? <Forum /> : <Navigate to="/login" />} 
+        element={session ? <MainLayout title="Fórum da Turma" useContainer={false}><Forum /></MainLayout> : <Navigate to="/login" />} 
       />
       <Route 
         path="/forum/:topicId" 
-        element={session ? <Forum /> : <Navigate to="/login" />} 
+        element={session ? <MainLayout title="Fórum da Turma" useContainer={false}><Forum /></MainLayout> : <Navigate to="/login" />} 
       />
       <Route path="*" element={<NotFound />} />
     </Routes>

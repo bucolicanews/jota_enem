@@ -1,12 +1,12 @@
 import { useEffect, useState, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
-import { useParams, useNavigate, Link } from 'react-router-dom';
-import { Card, CardContent, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
+import { useParams, useNavigate } from 'react-router-dom';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Input } from '@/components/ui/input';
-import { Loader2, MessageSquare, Search, ArrowLeft, Pencil, Trash2, Send } from 'lucide-react';
+import { Loader2, MessageSquare, Search, Pencil, Trash2, Send } from 'lucide-react';
 import { CreateTopicDialog } from '@/components/CreateTopicDialog';
 import { EditTopicDialog } from '@/components/EditTopicDialog';
 import { ResizablePanel, ResizablePanelGroup, ResizableHandle } from '@/components/ui/resizable';
@@ -253,23 +253,14 @@ const Forum = () => {
           fetchTopics();
         }}
       />
-      <div className="h-screen w-screen flex flex-col">
-        <header className="flex justify-between items-center p-4 border-b bg-white">
-            <div className="flex items-center gap-4">
-                <Link to="/dashboard" className="text-sm text-blue-600 hover:underline flex items-center gap-2">
-                    <ArrowLeft size={16} />
-                    Painel
-                </Link>
-                <h1 className="text-xl font-bold text-gray-800 hidden sm:block">Fórum da Turma</h1>
+      <div className="flex flex-col h-full">
+        <div className="flex-shrink-0 p-4 border-b flex justify-between items-center gap-4 bg-white">
+            <div className="relative w-full sm:w-64">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                <Input placeholder="Buscar..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} className="pl-10" />
             </div>
-            <div className="flex items-center gap-4">
-                <div className="relative w-full sm:w-64">
-                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                    <Input placeholder="Buscar..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} className="pl-10" />
-                </div>
-                <CreateTopicDialog user={user} onSuccess={fetchTopics} />
-            </div>
-        </header>
+            <CreateTopicDialog user={user} onSuccess={fetchTopics} />
+        </div>
         <ResizablePanelGroup direction="horizontal" className="flex-1">
           <ResizablePanel defaultSize={30} minSize={25} maxSize={40}>
             <div className="flex flex-col h-full bg-gray-50">

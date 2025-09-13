@@ -5,9 +5,9 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { showSuccess, showError } from '@/utils/toast';
-import { ArrowLeft, Pencil, Trash2, Loader2 } from 'lucide-react';
+import { Pencil, Trash2, Loader2 } from 'lucide-react';
 import type { User } from '@supabase/supabase-js';
 
 const Profile = () => {
@@ -155,7 +155,7 @@ const Profile = () => {
   }
 
   return (
-    <div className="min-h-screen bg-gray-100 flex items-center justify-center p-4">
+    <div className="flex justify-center">
       <Card className="w-full max-w-md">
         <CardHeader>
           <CardTitle className="text-2xl">Meu Perfil</CardTitle>
@@ -207,12 +207,6 @@ const Profile = () => {
               Salvar Alterações
             </Button>
           </form>
-          <div className="mt-6 text-center">
-            <Link to="/dashboard" className="text-sm text-blue-600 hover:underline flex items-center justify-center gap-2">
-              <ArrowLeft size={16} />
-              Voltar para o Painel
-            </Link>
-          </div>
         </CardContent>
       </Card>
     </div>
