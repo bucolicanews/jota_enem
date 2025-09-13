@@ -7,7 +7,8 @@ import Home from "./pages/Home";
 import Dashboard from "./pages/Dashboard";
 import NotFound from "./pages/NotFound";
 import Login from "./pages/Login";
-import Profile from "./pages/Profile"; // Importando a nova página
+import Profile from "./pages/Profile";
+import Documents from "./pages/Documents";
 import { useEffect, useState } from "react";
 import { supabase } from "./integrations/supabase/client";
 import type { Session } from "@supabase/supabase-js";
@@ -54,6 +55,10 @@ const App = () => {
             <Route 
               path="/perfil" 
               element={session ? <Profile /> : <Navigate to="/login" />} 
+            />
+            <Route 
+              path="/documentos" 
+              element={session ? <Documents /> : <Navigate to="/login" />} 
             />
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
             <Route path="*" element={<NotFound />} />
