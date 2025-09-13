@@ -5,7 +5,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useNavigate, Link } from 'react-router-dom';
 import { showSuccess, showError } from '@/utils/toast';
-import { ArrowLeft, UploadCloud, File, Trash2 } from 'lucide-react';
+import { ArrowLeft, UploadCloud, File, Trash2, Loader2, CheckCircle2 } from 'lucide-react';
 import type { User } from '@supabase/supabase-js';
 
 interface Document {
@@ -23,6 +23,7 @@ const Documents = () => {
   const [documents, setDocuments] = useState<Document[]>([]);
   const [loading, setLoading] = useState(true);
   const [uploading, setUploading] = useState(false);
+  const [uploadSuccess, setUploadSuccess] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
 
   const fetchDocuments = useCallback(async (userId: string) => {
@@ -62,6 +63,7 @@ const Documents = () => {
     }
 
     setUploading(true);
+    setUploadSuccess(false);
     const filePath = `${user.id}/${Date.now()}-${file.name}`;
 
     const { error: uploadError } = await supabase.storage
@@ -82,6 +84,8 @@ const Documents = () => {
       file_type: file.type,
       file_size: file.size,
     });
+    
+    setUploading(false);
 
     if (insertError) {
       showError('Erro ao salvar informações do arquivo.');
@@ -90,8 +94,9 @@ const Documents = () => {
     } else {
       showSuccess('Arquivo enviado com sucesso!');
       fetchDocuments(user.id);
+      setUploadSuccess(true);
+      setTimeout(() => setUploadSuccess(false), 3000);
     }
-    setUploading(false);
   };
 
   const handleDelete = async (doc: Document) => {
@@ -154,6 +159,13 @@ const Documents = () => {
     return parseFloat((bytes / Math.pow(k, i)).toFixed(dm)) + ' ' + sizes[i];
   };
 
+  const getDropzoneClassName = () => {
+    if (uploading) return 'border-yellow-500 bg-yellow-50 animate-pulse';
+    if (uploadSuccess) return 'border-green-500 bg-green-50';
+    if (isDragging) return 'border-blue-500 bg-blue-50';
+    return 'border-gray-300 hover:border-gray-400';
+  };
+
   if (loading) {
     return <div>Carregando...</div>;
   }
@@ -180,8 +192,8 @@ const Documents = () => {
               onDragLeave={onDragLeave}
               onDragOver={onDragOver}
               onDrop={onDrop}
-              className={`border-2 border-dashed rounded-lg p-12 text-center cursor-pointer transition-colors ${isDragging ? 'border-blue-500 bg-blue-50' : 'border-gray-300 hover:border-gray-400'}`}
-              onClick={() => document.getElementById('file-upload-input')?.click()}
+              className={`border-2 border-dashed rounded-lg p-12 text-center cursor-pointer transition-colors ${getDropzoneClassName()}`}
+              onClick={() => !uploading && document.getElementById('file-upload-input')?.click()}
             >
               <input
                 type="file"
@@ -190,10 +202,24 @@ const Documents = () => {
                 onChange={(e) => e.target.files && e.target.files.length > 0 && handleFileUpload(e.target.files[0])}
                 disabled={uploading}
               />
-              <UploadCloud className="mx-auto h-12 w-12 text-gray-400" />
-              <p className="mt-2 text-sm text-gray-600">
-                {uploading ? 'Enviando...' : 'Arraste e solte um arquivo aqui, ou clique para selecionar'}
-              </p>
+              {uploading ? (
+                <>
+                  <Loader2 className="mx-auto h-12 w-12 text-yellow-500 animate-spin" />
+                  <p className="mt-2 text-sm text-yellow-600">Enviando...</p>
+                </>
+              ) : uploadSuccess ? (
+                <>
+                  <CheckCircle2 className="mx-auto h-12 w-12 text-green-500" />
+                  <p className="mt-2 text-sm text-green-600">Arquivo enviado com sucesso!</p>
+                </>
+              ) : (
+                <>
+                  <UploadCloud className="mx-auto h-12 w-12 text-gray-400" />
+                  <p className="mt-2 text-sm text-gray-600">
+                    Arraste e solte um arquivo aqui, ou clique para selecionar
+                  </p>
+                </>
+              )}
             </div>
           </CardContent>
         </Card>
