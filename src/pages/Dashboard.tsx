@@ -1,10 +1,10 @@
 import { supabase } from '@/integrations/supabase/client';
-import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useNavigate, Link } from 'react-router-dom';
 import { useEffect, useState } from 'react';
 import type { User } from '@supabase/supabase-js';
 import { FileText, Target, BarChart3, User as UserIcon, BookCopy, KeyRound, MessageSquare } from 'lucide-react';
+import { UserNav } from '@/components/UserNav';
 
 const Dashboard = () => {
   const navigate = useNavigate();
@@ -22,18 +22,13 @@ const Dashboard = () => {
     getUser();
   }, [navigate]);
 
-  const handleLogout = async () => {
-    await supabase.auth.signOut();
-    navigate('/');
-  };
-
   return (
     <div className="min-h-screen bg-gray-100 p-4 sm:p-6 lg:p-8">
       <header className="flex justify-between items-center mb-8">
         <h1 className="text-3xl font-bold text-gray-800">
           Painel JOTA ENEM
         </h1>
-        <Button onClick={handleLogout} variant="outline">Sair</Button>
+        <UserNav />
       </header>
 
       <main>
