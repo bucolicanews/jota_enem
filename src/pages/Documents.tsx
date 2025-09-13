@@ -5,7 +5,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useNavigate, Link } from 'react-router-dom';
 import { showSuccess, showError } from '@/utils/toast';
-import { ArrowLeft, UploadCloud, File, Trash2, Loader2, CheckCircle2 } from 'lucide-react';
+import { ArrowLeft, UploadCloud, File, Trash2, Loader2, CheckCircle2, Download } from 'lucide-react';
 import type { User } from '@supabase/supabase-js';
 
 interface Document {
@@ -96,6 +96,33 @@ const Documents = () => {
       fetchDocuments(user.id);
       setUploadSuccess(true);
       setTimeout(() => setUploadSuccess(false), 3000);
+    }
+  };
+
+  const handleDownload = async (doc: Document) => {
+    try {
+      const { data, error } = await supabase.storage
+        .from('documents')
+        .download(doc.file_path);
+
+      if (error) {
+        throw error;
+      }
+
+      if (data) {
+        const url = window.URL.createObjectURL(data);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = doc.file_name;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        window.URL.revokeObjectURL(url);
+        showSuccess('Download iniciado!');
+      }
+    } catch (error) {
+      showError('Erro ao baixar o arquivo.');
+      console.error('Download error:', error);
     }
   };
 
@@ -249,6 +276,9 @@ const Documents = () => {
                       <TableCell>{formatBytes(doc.file_size)}</TableCell>
                       <TableCell>{new Date(doc.created_at).toLocaleDateString('pt-BR')}</TableCell>
                       <TableCell className="text-right">
+                        <Button variant="ghost" size="icon" onClick={() => handleDownload(doc)}>
+                          <Download className="h-4 w-4 text-blue-500" />
+                        </Button>
                         <Button variant="ghost" size="icon" onClick={() => handleDelete(doc)}>
                           <Trash2 className="h-4 w-4 text-red-500" />
                         </Button>
