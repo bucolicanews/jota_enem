@@ -325,23 +325,38 @@ const Forum = () => {
                       <CardContent className="p-6 whitespace-pre-wrap">{selectedTopic.content}</CardContent>
                     </Card>
                     <h2 className="text-lg font-semibold text-gray-800">Comentários ({comments.length})</h2>
-                    {comments.map(comment => (
-                      <Card key={comment.id}>
-                        <CardHeader className="flex flex-row justify-between items-start p-4">
-                          <div className="flex items-center gap-3">
-                            <Avatar className="h-10 w-10"><AvatarImage src={comment.cliente?.avatar_url || ''} /><AvatarFallback>{getInitials(comment.cliente?.apelido)}</AvatarFallback></Avatar>
-                            <div>
-                              <p className="font-semibold">{comment.cliente?.apelido || comment.cliente?.nome}</p>
-                              <p className="text-xs text-muted-foreground">{new Date(comment.created_at).toLocaleString('pt-BR')}</p>
-                            </div>
-                          </div>
-                          {user?.id === comment.user_id && (
-                            <Button variant="ghost" size="icon" onClick={() => handleDeleteComment(comment.id)}><Trash2 className="h-4 w-4 text-red-500" /></Button>
-                          )}
-                        </CardHeader>
-                        <CardContent className="px-4 pb-4 whitespace-pre-wrap">{comment.content}</CardContent>
-                      </Card>
-                    ))}
+                    {comments.map(comment => {
+                      const isCurrentUserComment = user?.id === comment.user_id;
+                      return (
+                        <Card key={comment.id}>
+                          <CardHeader className="flex flex-row justify-between items-start p-4">
+                            {isCurrentUserComment ? (
+                              <>
+                                <div className="flex items-center gap-3">
+                                  <Avatar className="h-10 w-10"><AvatarImage src={comment.cliente?.avatar_url || ''} /><AvatarFallback>{getInitials(comment.cliente?.apelido)}</AvatarFallback></Avatar>
+                                  <div>
+                                    <p className="font-semibold">{comment.cliente?.apelido || comment.cliente?.nome}</p>
+                                    <p className="text-xs text-muted-foreground">{new Date(comment.created_at).toLocaleString('pt-BR')}</p>
+                                  </div>
+                                </div>
+                                <Button variant="ghost" size="icon" onClick={() => handleDeleteComment(comment.id)}><Trash2 className="h-4 w-4 text-red-500" /></Button>
+                              </>
+                            ) : (
+                              <div className="flex items-center gap-3 flex-row-reverse w-full">
+                                <Avatar className="h-10 w-10"><AvatarImage src={comment.cliente?.avatar_url || ''} /><AvatarFallback>{getInitials(comment.cliente?.apelido)}</AvatarFallback></Avatar>
+                                <div className="text-right">
+                                  <p className="font-semibold">{comment.cliente?.apelido || comment.cliente?.nome}</p>
+                                  <p className="text-xs text-muted-foreground">{new Date(comment.created_at).toLocaleString('pt-BR')}</p>
+                                </div>
+                              </div>
+                            )}
+                          </CardHeader>
+                          <CardContent className={cn("px-4 pb-4 whitespace-pre-wrap", !isCurrentUserComment && "text-right")}>
+                            {comment.content}
+                          </CardContent>
+                        </Card>
+                      );
+                    })}
                   </div>
                   <div className="p-4 border-t bg-gray-50">
                     <form onSubmit={handleCreateComment} className="space-y-2">
