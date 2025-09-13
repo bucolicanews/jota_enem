@@ -90,9 +90,6 @@ const Chat = () => {
 
     const channel = supabase.channel('chat-room', {
       config: {
-        broadcast: {
-          self: true,
-        },
         presence: {
           key: profile.id,
         },
@@ -116,16 +113,23 @@ const Chat = () => {
         'postgres_changes',
         { event: 'INSERT', schema: 'public', table: 'messages' },
         async (payload) => {
+          const newMessageId = payload.new.id;
+          
           const { data: newMessageWithProfile, error } = await supabase
             .from('messages')
             .select('*, cliente ( id, nome, apelido, avatar_url )')
-            .eq('id', payload.new.id)
+            .eq('id', newMessageId)
             .single();
           
           if (error) {
             console.error('Error fetching new message with profile:', error);
           } else if (newMessageWithProfile) {
-            setMessages((prevMessages) => [...prevMessages, newMessageWithProfile as Message]);
+            setMessages((prevMessages) => {
+              if (prevMessages.some(msg => msg.id === newMessageId)) {
+                return prevMessages;
+              }
+              return [...prevMessages, newMessageWithProfile as Message];
+            });
           }
         }
       )
@@ -147,16 +151,26 @@ const Chat = () => {
 
   const handleSendMessage = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newMessage.trim() || !user) return;
+    if (!newMessage.trim() || !user || !profile) return;
 
-    const { error } = await supabase
+    const content = newMessage;
+    setNewMessage('');
+
+    const { data, error } = await supabase
       .from('messages')
-      .insert({ content: newMessage, user_id: user.id });
+      .insert({ content: content, user_id: user.id })
+      .select()
+      .single();
 
     if (error) {
       console.error('Error sending message:', error);
-    } else {
-      setNewMessage('');
+      setNewMessage(content);
+    } else if (data) {
+      const sentMessage: Message = {
+        ...(data as Omit<Message, 'cliente'>),
+        cliente: profile,
+      };
+      setMessages((prevMessages) => [...prevMessages, sentMessage]);
     }
   };
 
