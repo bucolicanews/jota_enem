@@ -31,7 +31,7 @@ const News = () => {
       .limit(50);
 
     if (dbError) {
-      setError('Não foi possível carregar as notícias.');
+      setError('Não foi possível carregar o conteúdo.');
       console.error('DB fetch error:', dbError);
     } else {
       setItems(data as NewsItem[]);
@@ -42,12 +42,16 @@ const News = () => {
     setSyncing(true);
     setError(null);
     try {
-      const { error: functionError } = await supabase.functions.invoke('sync-news-feed');
+      const { data, error: functionError } = await supabase.functions.invoke('sync-youtube-videos');
+      
       if (functionError) throw functionError;
+      
+      if (data.error) throw new Error(data.error);
+
       // After sync, refresh the data from the database
       await fetchNewsFromDb();
     } catch (err: any) {
-      setError('Ocorreu um erro ao sincronizar as notícias.');
+      setError(`Ocorreu um erro ao sincronizar: ${err.message}`);
       console.error('Sync error:', err);
     } finally {
       setSyncing(false);
@@ -101,8 +105,8 @@ const News = () => {
 
       {!loading && !error && items.length === 0 && (
         <div className="text-center py-12">
-          <p className="text-muted-foreground">Nenhuma notícia encontrada.</p>
-          <p className="text-sm text-muted-foreground">Clique em "Atualizar" para buscar as últimas notícias.</p>
+          <p className="text-muted-foreground">Nenhum conteúdo encontrado.</p>
+          <p className="text-sm text-muted-foreground">Clique em "Atualizar" para buscar os vídeos mais recentes.</p>
         </div>
       )}
 
