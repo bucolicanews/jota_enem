@@ -2,7 +2,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate, useNavigate } from "react-router-dom";
 import Home from "./pages/Home";
 import Dashboard from "./pages/Dashboard";
 import NotFound from "./pages/NotFound";
@@ -18,7 +18,8 @@ import type { Session } from "@supabase/supabase-js";
 
 const queryClient = new QueryClient();
 
-const App = () => {
+const AppContent = () => {
+  const navigate = useNavigate();
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -31,50 +32,58 @@ const App = () => {
 
     getSession();
 
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === 'PASSWORD_RECOVERY') {
+        navigate('/update-password');
+      }
       setSession(session);
     });
 
     return () => subscription.unsubscribe();
-  }, []);
+  }, [navigate]);
 
   if (loading) {
-    return <div>Carregando...</div>; // Or a proper spinner component
+    return <div>Carregando...</div>;
   }
 
+  return (
+    <Routes>
+      <Route path="/" element={<Home />} />
+      <Route path="/login" element={!session ? <Login /> : <Navigate to="/dashboard" />} />
+      <Route path="/update-password" element={<UpdatePassword />} />
+      <Route 
+        path="/dashboard" 
+        element={session ? <Dashboard /> : <Navigate to="/login" />} 
+      />
+      <Route 
+        path="/perfil" 
+        element={session ? <Profile /> : <Navigate to="/login" />} 
+      />
+      <Route 
+        path="/documentos" 
+        element={session ? <Documents /> : <Navigate to="/login" />} 
+      />
+      <Route 
+        path="/language-models" 
+        element={session ? <LanguageModels /> : <Navigate to="/login" />} 
+      />
+      <Route 
+        path="/chat" 
+        element={session ? <Chat /> : <Navigate to="/login" />} 
+      />
+      <Route path="*" element={<NotFound />} />
+    </Routes>
+  );
+};
+
+const App = () => {
   return (
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
         <Toaster />
         <Sonner />
         <BrowserRouter>
-          <Routes>
-            <Route path="/" element={<Home />} />
-            <Route path="/login" element={<Login />} />
-            <Route path="/update-password" element={<UpdatePassword />} />
-            <Route 
-              path="/dashboard" 
-              element={session ? <Dashboard /> : <Navigate to="/login" />} 
-            />
-            <Route 
-              path="/perfil" 
-              element={session ? <Profile /> : <Navigate to="/login" />} 
-            />
-            <Route 
-              path="/documentos" 
-              element={session ? <Documents /> : <Navigate to="/login" />} 
-            />
-            <Route 
-              path="/language-models" 
-              element={session ? <LanguageModels /> : <Navigate to="/login" />} 
-            />
-            <Route 
-              path="/chat" 
-              element={session ? <Chat /> : <Navigate to="/login" />} 
-            />
-            {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
-            <Route path="*" element={<NotFound />} />
-          </Routes>
+          <AppContent />
         </BrowserRouter>
       </TooltipProvider>
     </QueryClientProvider>
