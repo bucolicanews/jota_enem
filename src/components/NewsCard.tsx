@@ -5,20 +5,22 @@ import { Globe, Youtube } from 'lucide-react';
 interface NewsItem {
   title: string;
   link: string;
-  pubDate: string;
+  pub_date: string;
   description: string;
-  thumbnailUrl?: string;
+  thumbnail_url?: string;
   source: string;
   type: 'news' | 'video';
 }
 
 export const NewsCard = ({ item }: { item: NewsItem }) => {
   const cleanDescription = (html: string) => {
+    if (!html) return '';
+    // This is a simple way to remove HTML tags. For complex HTML, a library would be better.
     const doc = new DOMParser().parseFromString(html, 'text/html');
     return doc.body.textContent || "";
   };
 
-  const formattedDate = new Date(item.pubDate).toLocaleDateString('pt-BR', {
+  const formattedDate = new Date(item.pub_date).toLocaleDateString('pt-BR', {
     day: '2-digit',
     month: 'long',
     year: 'numeric',
@@ -27,8 +29,8 @@ export const NewsCard = ({ item }: { item: NewsItem }) => {
   return (
     <a href={item.link} target="_blank" rel="noopener noreferrer" className="block transform hover:-translate-y-1 transition-transform duration-300">
       <Card className="h-full flex flex-col hover:shadow-xl transition-shadow duration-300">
-        {item.type === 'video' && item.thumbnailUrl && (
-          <img src={item.thumbnailUrl} alt={item.title} className="rounded-t-lg object-cover w-full h-48" />
+        {item.type === 'video' && item.thumbnail_url && (
+          <img src={item.thumbnail_url} alt={item.title} className="rounded-t-lg object-cover w-full h-48" />
         )}
         <CardHeader>
           <CardTitle className="text-lg leading-snug">{item.title}</CardTitle>
