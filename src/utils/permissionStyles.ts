@@ -17,6 +17,14 @@ export const getPermissionStyle = (permissionName: string): PermissionStyle => {
         iconColor: 'text-amber-600'
       };
     
+    case 'pro':
+      return {
+        color: 'text-indigo-900',
+        bgColor: 'bg-indigo-100',
+        borderColor: 'border-indigo-300',
+        iconColor: 'text-indigo-600'
+      };
+    
     case 'admin':
       return {
         color: 'text-purple-900',
