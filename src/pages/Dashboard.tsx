@@ -3,7 +3,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useNavigate, Link } from 'react-router-dom';
 import { useEffect, useState } from 'react';
 import type { User as SupabaseUser } from '@supabase/supabase-js';
-import { FileText, Target, BarChart3, User as UserIcon, BookCopy, KeyRound, MessageSquare, MessageCircle, Newspaper, ShieldCheck, Users } from 'lucide-react';
+import { FileText, Target, BarChart3, User as UserIcon, BookCopy, KeyRound, MessageSquare, MessageCircle, Newspaper, ShieldCheck, Building2, Users } from 'lucide-react';
 import { UserNav } from '@/components/UserNav';
 
 const Dashboard = () => {
@@ -205,6 +205,23 @@ const Dashboard = () => {
               <CardContent>
                 <p className="text-sm text-muted-foreground">
                   Gerenciar notícias e conteúdo da plataforma
+                </p>
+              </CardContent>
+            </Card>
+          </Link>
+        )}
+
+        {/* Card Admin Empresas (apenas para administradores) */}
+        {isAdmin && (
+          <Link to="/admin/companies" className="transform hover:-translate-y-1 transition-transform duration-300">
+            <Card className="h-full hover:shadow-xl transition-shadow duration-300">
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-base font-semibold">Admin Empresas</CardTitle>
+                <Building2 className="h-5 w-5 text-indigo-600" />
+              </CardHeader>
+              <CardContent>
+                <p className="text-sm text-muted-foreground">
+                  Gerenciar empresas cadastradas no sistema
                 </p>
               </CardContent>
             </Card>
