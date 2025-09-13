@@ -41,7 +41,7 @@ const LanguageModels = () => {
   const [modelVariant, setModelVariant] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [testingModelId, setTestingModelId] = useState<string | null>(null);
-  const [activatingModelId, setActivatingModelId] = useState<string | null>(null);
+  const [isUpdatingActiveState, setIsUpdatingActiveState] = useState(false);
   const [editingModel, setEditingModel] = useState<LanguageModel | null>(null);
 
   const fetchModels = useCallback(async (userId: string) => {
@@ -117,32 +117,39 @@ const LanguageModels = () => {
     }
   };
 
-  const handleSetActive = async (modelId: string) => {
-    if (!user) return;
-    setActivatingModelId(modelId);
-    
-    const { error: deactivateError } = await supabase
-      .from('language_models')
-      .update({ is_active: false })
-      .eq('user_id', user.id);
+  const handleSetActive = async (modelToToggle: LanguageModel) => {
+    if (!user || isUpdatingActiveState) return;
+    setIsUpdatingActiveState(true);
 
-    if (deactivateError) {
-      showError('Erro ao desativar o modelo antigo.');
-      setActivatingModelId(null);
-      return;
+    const newActiveState = !modelToToggle.is_active;
+
+    // If activating, first deactivate all others
+    if (newActiveState) {
+        const { error: deactivateError } = await supabase
+            .from('language_models')
+            .update({ is_active: false })
+            .eq('user_id', user.id);
+
+        if (deactivateError) {
+            showError('Erro ao desativar modelos existentes.');
+            setIsUpdatingActiveState(false);
+            return;
+        }
     }
 
-    const { error: activateError } = await supabase
-      .from('language_models')
-      .update({ is_active: true })
-      .eq('id', modelId);
+    // Then, set the new state for the toggled model
+    const { error: updateError } = await supabase
+        .from('language_models')
+        .update({ is_active: newActiveState })
+        .eq('id', modelToToggle.id);
 
-    if (activateError) {
-      showError('Erro ao ativar o novo modelo.');
+    if (updateError) {
+        showError('Erro ao atualizar o status do modelo.');
     } else {
-      fetchModels(user.id);
+        await fetchModels(user.id);
     }
-    setActivatingModelId(null);
+
+    setIsUpdatingActiveState(false);
   };
 
   const handleTest = async (modelId: string) => {
@@ -261,8 +268,8 @@ const LanguageModels = () => {
                         <TableCell>
                           <Switch
                             checked={model.is_active}
-                            onCheckedChange={() => handleSetActive(model.id)}
-                            disabled={activatingModelId === model.id}
+                            onCheckedChange={() => handleSetActive(model)}
+                            disabled={isUpdatingActiveState}
                             aria-label="Definir como modelo ativo"
                             className={cn(
                               'data-[state=checked]:bg-green-500',
