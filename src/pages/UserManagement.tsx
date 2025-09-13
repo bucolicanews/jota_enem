@@ -63,7 +63,7 @@ const UserManagement = () => {
     e.preventDefault();
     if (!currentUser || !userProfile) return;
 
-    // Check role restrictions
+    // Check role restrictions - admin cannot create dev users
     if (userProfile.is_admin && role === 'dev') {
       showError('Administradores não podem criar usuários desenvolvedores.');
       return;
