@@ -12,6 +12,7 @@ import { showSuccess, showError } from '@/utils/toast';
 import { ArrowLeft, Trash2, PlusCircle, Loader2, Pencil, Wand2 } from 'lucide-react';
 import type { User } from '@supabase/supabase-js';
 import { EditModelDialog } from '@/components/EditModelDialog';
+import { cn } from '@/lib/utils';
 
 interface LanguageModel {
   id: string;
@@ -139,7 +140,6 @@ const LanguageModels = () => {
     if (activateError) {
       showError('Erro ao ativar o novo modelo.');
     } else {
-      showSuccess('Modelo padrão atualizado com sucesso!');
       fetchModels(user.id);
     }
     setActivatingModelId(null);
@@ -264,6 +264,10 @@ const LanguageModels = () => {
                             onCheckedChange={() => handleSetActive(model.id)}
                             disabled={activatingModelId === model.id}
                             aria-label="Definir como modelo ativo"
+                            className={cn(
+                              'data-[state=checked]:bg-green-500',
+                              'data-[state=unchecked]:bg-red-500'
+                            )}
                           />
                         </TableCell>
                         <TableCell className="font-medium">{model.model_name}</TableCell>
