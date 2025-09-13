@@ -1,0 +1,189 @@
+import { useEffect, useState, useRef } from 'react';
+import { supabase } from '@/integrations/supabase/client';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Card, CardContent } from '@/components/ui/card';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Send, ArrowLeft, Loader2 } from 'lucide-react';
+import { Link, useNavigate } from 'react-router-dom';
+import type { User } from '@supabase/supabase-js';
+
+interface Profile {
+  nome: string | null;
+  avatar_url: string | null;
+}
+
+interface Message {
+  id: string;
+  content: string;
+  created_at: string;
+  user_id: string;
+  cliente: Profile | null;
+}
+
+const Chat = () => {
+  const navigate = useNavigate();
+  const [user, setUser] = useState<User | null>(null);
+  const [messages, setMessages] = useState<Message[]>([]);
+  const [newMessage, setNewMessage] = useState('');
+  const [loading, setLoading] = useState(true);
+  const messagesEndRef = useRef<HTMLDivElement | null>(null);
+
+  const scrollToBottom = () => {
+    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  };
+
+  useEffect(() => {
+    scrollToBottom();
+  }, [messages]);
+
+  useEffect(() => {
+    const setupChat = async () => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) {
+        navigate('/login');
+        return;
+      }
+      setUser(user);
+
+      const { data: initialMessages, error } = await supabase
+        .from('messages')
+        .select('*, cliente ( nome, avatar_url )')
+        .order('created_at', { ascending: true });
+
+      if (error) {
+        console.error('Error fetching messages:', error);
+      } else {
+        setMessages(initialMessages as Message[]);
+      }
+      setLoading(false);
+    };
+    setupChat();
+  }, [navigate]);
+
+  useEffect(() => {
+    const channel = supabase
+      .channel('public:messages')
+      .on(
+        'postgres_changes',
+        { event: 'INSERT', schema: 'public', table: 'messages' },
+        async (payload) => {
+          const { data: newMessageWithProfile, error } = await supabase
+            .from('messages')
+            .select('*, cliente ( nome, avatar_url )')
+            .eq('id', payload.new.id)
+            .single();
+          
+          if (error) {
+            console.error('Error fetching new message with profile:', error);
+          } else if (newMessageWithProfile) {
+            setMessages((prevMessages) => [...prevMessages, newMessageWithProfile as Message]);
+          }
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, []);
+
+  const handleSendMessage = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newMessage.trim() || !user) return;
+
+    const { error } = await supabase
+      .from('messages')
+      .insert({ content: newMessage, user_id: user.id });
+
+    if (error) {
+      console.error('Error sending message:', error);
+    } else {
+      setNewMessage('');
+    }
+  };
+
+  const getInitials = (name: string | null | undefined) => {
+    if (!name) return '..';
+    const names = name.split(' ');
+    if (names.length > 1) {
+      return `${names[0][0]}${names[names.length - 1][0]}`.toUpperCase();
+    }
+    return name.substring(0, 2).toUpperCase();
+  };
+
+  return (
+    <div className="flex flex-col h-screen bg-gray-100 p-4">
+      <header className="flex justify-between items-center mb-4">
+        <h1 className="text-2xl font-bold text-gray-800">Chat da Turma</h1>
+        <Link to="/dashboard" className="text-sm text-blue-600 hover:underline flex items-center justify-center gap-2">
+          <ArrowLeft size={16} />
+          Voltar para o Painel
+        </Link>
+      </header>
+      <Card className="flex-1 flex flex-col">
+        <CardContent className="flex-1 p-6 space-y-4 overflow-y-auto">
+          {loading ? (
+            <div className="flex justify-center items-center h-full">
+              <Loader2 className="h-8 w-8 animate-spin text-gray-500" />
+            </div>
+          ) : (
+            <>
+              {messages.map((message) => (
+                <div
+                  key={message.id}
+                  className={`flex items-start gap-3 ${message.user_id === user?.id ? 'justify-end' : ''}`}
+                >
+                  {message.user_id !== user?.id && (
+                    <Avatar>
+                      <AvatarImage src={message.cliente?.avatar_url || ''} alt={message.cliente?.nome || 'Avatar'} />
+                      <AvatarFallback>{getInitials(message.cliente?.nome)}</AvatarFallback>
+                    </Avatar>
+                  )}
+                  <div className={`flex flex-col ${message.user_id === user?.id ? 'items-end' : 'items-start'}`}>
+                    <div
+                      className={`rounded-lg px-4 py-2 max-w-xs md:max-w-md ${
+                        message.user_id === user?.id
+                          ? 'bg-blue-500 text-white'
+                          : 'bg-gray-200 text-gray-800'
+                      }`}
+                    >
+                      <p className="text-sm font-semibold mb-1">{message.cliente?.nome || 'Aluno'}</p>
+                      <p>{message.content}</p>
+                    </div>
+                    <span className="text-xs text-gray-500 mt-1">
+                      {new Date(message.created_at).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}
+                    </span>
+                  </div>
+                  {message.user_id === user?.id && (
+                    <Avatar>
+                      <AvatarImage src={message.cliente?.avatar_url || ''} alt={message.cliente?.nome || 'Avatar'} />
+                      <AvatarFallback>{getInitials(message.cliente?.nome)}</AvatarFallback>
+                    </Avatar>
+                  )}
+                </div>
+              ))}
+              <div ref={messagesEndRef} />
+            </>
+          )}
+        </CardContent>
+        <div className="p-4 border-t">
+          <form onSubmit={handleSendMessage} className="flex items-center gap-2">
+            <Input
+              value={newMessage}
+              onChange={(e) => setNewMessage(e.target.value)}
+              placeholder="Digite sua mensagem..."
+              autoComplete="off"
+              disabled={!user}
+            />
+            <Button type="submit" size="icon" disabled={!user || !newMessage.trim()}>
+              <Send className="h-4 w-4" />
+            </Button>
+          </form>
+        </div>
+      </Card>
+    </div>
+  );
+};
+
+export default Chat;

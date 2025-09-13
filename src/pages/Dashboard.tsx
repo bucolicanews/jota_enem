@@ -4,7 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useNavigate, Link } from 'react-router-dom';
 import { useEffect, useState } from 'react';
 import type { User } from '@supabase/supabase-js';
-import { FileText, Target, BarChart3, User as UserIcon, BookCopy, KeyRound } from 'lucide-react';
+import { FileText, Target, BarChart3, User as UserIcon, BookCopy, KeyRound, MessageSquare } from 'lucide-react';
 
 const Dashboard = () => {
   const navigate = useNavigate();
@@ -127,6 +127,21 @@ const Dashboard = () => {
               <CardContent>
                 <p className="text-sm text-muted-foreground">
                   Gerencie suas chaves de API para IAs.
+                </p>
+              </CardContent>
+            </Card>
+          </Link>
+
+          {/* Card Chat */}
+          <Link to="/chat" className="transform hover:-translate-y-1 transition-transform duration-300">
+            <Card className="h-full hover:shadow-xl transition-shadow duration-300">
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-base font-semibold">Chat da Turma</CardTitle>
+                <MessageSquare className="h-5 w-5 text-cyan-500" />
+              </CardHeader>
+              <CardContent>
+                <p className="text-sm text-muted-foreground">
+                  Converse com outros alunos e tire dúvidas.
                 </p>
               </CardContent>
             </Card>

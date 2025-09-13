@@ -14,6 +14,7 @@ const Profile = () => {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
   const [nome, setNome] = useState('');
+  const [avatarUrl, setAvatarUrl] = useState('');
 
   useEffect(() => {
     const fetchProfile = async () => {
@@ -26,7 +27,7 @@ const Profile = () => {
 
       const { data: profile, error } = await supabase
         .from('cliente')
-        .select('nome')
+        .select('nome, avatar_url')
         .eq('id', user.id)
         .single();
 
@@ -35,6 +36,7 @@ const Profile = () => {
         console.error('Error fetching profile:', error);
       } else if (profile) {
         setNome(profile.nome || '');
+        setAvatarUrl(profile.avatar_url || '');
       }
       setLoading(false);
     };
@@ -48,7 +50,7 @@ const Profile = () => {
 
     const { error } = await supabase
       .from('cliente')
-      .update({ nome })
+      .update({ nome, avatar_url: avatarUrl })
       .eq('id', user.id);
 
     if (error) {
@@ -84,6 +86,16 @@ const Profile = () => {
                 value={nome}
                 onChange={(e) => setNome(e.target.value)}
                 placeholder="Seu nome completo"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="avatar">URL da Foto de Perfil</Label>
+              <Input
+                id="avatar"
+                type="url"
+                value={avatarUrl}
+                onChange={(e) => setAvatarUrl(e.target.value)}
+                placeholder="https://exemplo.com/sua-foto.png"
               />
             </div>
             <Button type="submit" className="w-full">
