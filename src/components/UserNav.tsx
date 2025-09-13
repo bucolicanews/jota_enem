@@ -25,7 +25,7 @@ interface Profile {
   is_dev?: boolean;
 }
 
-export function UserNav() {
+const UserNav = () => {
   const navigate = useNavigate();
   const [user, setUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
@@ -164,3 +164,5 @@ export function UserNav() {
     </div>
   );
 }
+
+export default UserNav;

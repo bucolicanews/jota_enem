@@ -23,7 +23,7 @@ import { useEffect, useState } from "react";
 import { supabase } from "./integrations/supabase/client";
 import type { Session } from "@supabase/supabase-js";
 import { MainLayout } from "./components/MainLayout";
-import { UserNav } from "./components/UserNav";
+import UserNav from "./components/UserNav";
 
 const queryClient = new QueryClient();
 
