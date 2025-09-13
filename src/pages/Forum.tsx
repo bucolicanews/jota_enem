@@ -18,7 +18,7 @@ interface Topic {
   id: string;
   title: string;
   created_at: string;
-  cliente: Profile;
+  cliente: Profile | null;
   forum_comments: { count: number }[];
 }
 
@@ -39,7 +39,7 @@ const Forum = () => {
     setLoading(true);
     let query = supabase
       .from('forum_topics')
-      .select('id, title, created_at, cliente!inner( nome, apelido, avatar_url ), forum_comments ( count )')
+      .select('id, title, created_at, cliente ( nome, apelido, avatar_url ), forum_comments ( count )')
       .order('created_at', { ascending: false });
 
     if (searchTerm.trim()) {

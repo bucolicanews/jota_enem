@@ -22,7 +22,7 @@ interface Topic {
   title: string;
   content: string;
   created_at: string;
-  cliente: Profile;
+  cliente: Profile | null;
 }
 
 interface Comment {
@@ -30,7 +30,7 @@ interface Comment {
   user_id: string;
   content: string;
   created_at: string;
-  cliente: Profile;
+  cliente: Profile | null;
 }
 
 const TopicDetail = () => {
@@ -55,7 +55,7 @@ const TopicDetail = () => {
 
     const { data: topicData, error: topicError } = await supabase
       .from('forum_topics')
-      .select('*, cliente!inner( nome, apelido, avatar_url )')
+      .select('*, cliente ( nome, apelido, avatar_url )')
       .eq('id', topicId)
       .single();
 
@@ -68,7 +68,7 @@ const TopicDetail = () => {
 
     const { data: commentsData, error: commentsError } = await supabase
       .from('forum_comments')
-      .select('*, cliente!inner( nome, apelido, avatar_url )')
+      .select('*, cliente ( nome, apelido, avatar_url )')
       .eq('topic_id', topicId)
       .order('created_at', { ascending: true });
     
