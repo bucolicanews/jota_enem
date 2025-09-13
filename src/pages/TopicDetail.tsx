@@ -55,7 +55,7 @@ const TopicDetail = () => {
 
     const { data: topicData, error: topicError } = await supabase
       .from('forum_topics')
-      .select('*, cliente ( nome, apelido, avatar_url )')
+      .select('*, cliente:user_id ( nome, apelido, avatar_url )')
       .eq('id', topicId)
       .single();
 
@@ -68,7 +68,7 @@ const TopicDetail = () => {
 
     const { data: commentsData, error: commentsError } = await supabase
       .from('forum_comments')
-      .select('*, cliente ( nome, apelido, avatar_url )')
+      .select('*, cliente:user_id ( nome, apelido, avatar_url )')
       .eq('topic_id', topicId)
       .order('created_at', { ascending: true });
     
