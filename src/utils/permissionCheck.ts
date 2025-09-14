@@ -48,6 +48,16 @@ export const checkUserPermissions = async (userId: string): Promise<UserPermissi
     const canManageContent = canAccessAdmin || permissionName === 'Pro';
     const canManageUsers = permissionName === 'Admin' || permissionName === 'Dev';
 
+    console.log('🔐 Permissões detectadas:', {
+      permissionName,
+      isAdmin,
+      isDev,
+      canAccessProFeatures,
+      canAccessAdmin,
+      canManageContent,
+      canManageUsers
+    });
+
     return {
       isAdmin,
       isDev,
