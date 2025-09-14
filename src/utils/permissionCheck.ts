@@ -44,11 +44,11 @@ export const checkUserPermissions = async (userId: string): Promise<UserPermissi
     const isAdmin = profile.is_admin || false;
     const isDev = profile.is_dev || false;
 
-    // DEV tem acesso TOTAL a tudo
-    const canAccessAdmin = isAdmin || isDev || permissionName === 'Admin' || permissionName === 'Dev' || permissionName === 'Pro' || permissionName === 'Free';
+    // CORREÇÃO: Apenas Admin, Dev e Pro têm acesso administrativo
+    const canAccessAdmin = isAdmin || isDev || permissionName === 'Admin' || permissionName === 'Dev';
     const canManageContent = canAccessAdmin || permissionName === 'Pro';
-    const canManageUsers = isAdmin || isDev;
-    const canCreateUsers = isAdmin || isDev; // DEV pode criar usuários
+    const canManageUsers = isAdmin || isDev; // Apenas Admin e Dev podem gerenciar usuários
+    const canCreateUsers = isAdmin || isDev; // Apenas Admin e Dev podem criar usuários
     const canManageEverything = isDev; // Apenas DEV tem acesso TOTAL completo
 
     return {
