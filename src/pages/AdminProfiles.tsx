@@ -11,12 +11,12 @@ import { showSuccess, showError } from '@/utils/toast';
 import { Loader2, Pencil, User as UserIcon, Ban, CheckCircle2 } from 'lucide-react';
 import type { User as SupabaseUser } from '@supabase/supabase-js';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
-import { requirePermission } from '@/utils/permissionCheck'; // Updated import
+import { requireAdmin } from '@/utils/permissionCheck';
 
 const AdminProfiles = () => {
   const navigate = useNavigate();
   const [user, setUser] = useState<SupabaseUser | null>(null);
-  const [hasAccess, setHasAccess] = useState(false); // Changed from hasAdminAccess
+  const [hasAdminAccess, setHasAdminAccess] = useState(false);
   const [profiles, setProfiles] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -38,7 +38,7 @@ const AdminProfiles = () => {
   }, []);
 
   useEffect(() => {
-    const checkPermissions = async () => {
+    const checkAdmin = async () => {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) {
         navigate('/login');
@@ -46,25 +46,21 @@ const AdminProfiles = () => {
       }
       setUser(user);
 
-      const canAccess = await requirePermission(user.id, 'canAccessAdminProfiles'); // Using granular permission
-      if (!canAccess) {
-        showError('Acesso negado. Você não tem permissões para gerenciar perfis.');
+      const hasAccess = await requireAdmin(user.id);
+      if (!hasAccess) {
+        showError('Acesso negado. Você não tem permissões de administrador.');
         navigate('/dashboard');
         return;
       }
       
-      setHasAccess(true);
+      setHasAdminAccess(true);
       fetchProfiles();
     };
-    checkPermissions();
+    checkAdmin();
   }, [navigate, fetchProfiles]);
 
-  if (!hasAccess) {
-    return (
-      <div className="flex items-center justify-center min-h-screen">
-        <Loader2 className="h-8 w-8 animate-spin" />
-      </div>
-    );
+  if (!hasAdminAccess) {
+    return <div>Verificando permissões...</div>;
   }
 
   return (

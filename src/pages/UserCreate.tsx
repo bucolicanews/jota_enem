@@ -10,7 +10,6 @@ import { useNavigate } from 'react-router-dom';
 import { showSuccess, showError } from '@/utils/toast';
 import { Loader2, ArrowLeft, ShieldAlert, Eye, EyeOff } from 'lucide-react';
 import type { User } from '@supabase/supabase-js';
-import { checkUserPermissions, requirePermission, UserPermissions } from '@/utils/permissionCheck'; // Updated import
 
 interface Permissao {
   id: string;
@@ -20,8 +19,8 @@ interface Permissao {
 const UserCreate = () => {
   const navigate = useNavigate();
   const [loading, setLoading] = useState(false);
-  const [currentUser, setCurrentUser] = useState<User | null>(null);
-  const [userPermissions, setUserPermissions] = useState<UserPermissions | null>(null);
+  const [user, setUser] = useState<User | null>(null);
+  const [isAdmin, setIsAdmin] = useState(false);
   const [checkingPermissions, setCheckingPermissions] = useState(true);
   const [showPassword, setShowPassword] = useState(false);
   
@@ -42,34 +41,40 @@ const UserCreate = () => {
   ];
 
   useEffect(() => {
-    const checkUserAccess = async () => {
+    const checkPermissions = async () => {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) {
         navigate('/login');
         return;
       }
-      setCurrentUser(user);
+      setUser(user);
 
-      const permissions = await checkUserPermissions(user.id);
-      setUserPermissions(permissions);
+      // Verificar se o usuário é admin OU dev (ambos podem criar usuários)
+      const { data: profile, error } = await supabase
+        .from('cliente')
+        .select('is_admin, is_dev')
+        .eq('id', user.id)
+        .single();
 
-      if (!permissions.canAccessUserCreate) {
-        showError('Acesso negado. Você não tem permissão para criar usuários.');
-        navigate('/dashboard');
-        return;
+      if (error) {
+        console.error('Erro ao verificar permissões:', error);
+        setIsAdmin(false);
+      } else if (profile) {
+        // Permitir acesso se for admin OU dev
+        setIsAdmin(profile.is_admin || profile.is_dev || false);
       }
       
       setCheckingPermissions(false);
     };
 
-    checkUserAccess();
+    checkPermissions();
   }, [navigate]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
-    if (!email || !password || !permissaoSelecionada) {
-      showError('Email, senha e tipo de permissão são obrigatórios.');
+    if (!email || !password) {
+      showError('Email e senha são obrigatórios.');
       return;
     }
 
@@ -81,18 +86,20 @@ const UserCreate = () => {
     setLoading(true);
 
     try {
-      // Verificar se o usuário atual ainda tem permissão para criar o tipo de usuário selecionado
-      if (!userPermissions) throw new Error('Permissões do usuário não carregadas.');
+      // Verificar se o usuário atual ainda tem permissão
+      const { data: { user: currentUser } } = await supabase.auth.getUser();
+      if (!currentUser) {
+        throw new Error('Sessão expirada. Faça login novamente.');
+      }
 
-      const targetPermission = permissaoSelecionada;
-      let canCreate = false;
-      if (targetPermission === 'Dev' && userPermissions.canCreateDevUsers) canCreate = true;
-      else if (targetPermission === 'Admin' && userPermissions.canCreateAdminUsers) canCreate = true;
-      else if (targetPermission === 'Pro' && userPermissions.canCreateProUsers) canCreate = true;
-      else if (targetPermission === 'Free' && userPermissions.canCreateFreeUsers) canCreate = true;
+      const { data: currentProfile } = await supabase
+        .from('cliente')
+        .select('is_admin, is_dev')
+        .eq('id', currentUser.id)
+        .single();
 
-      if (!canCreate) {
-        throw new Error(`Você não tem permissão para criar usuários do tipo "${targetPermission}".`);
+      if (!currentProfile?.is_admin && !currentProfile?.is_dev) {
+        throw new Error('Você não tem permissão para criar usuários.');
       }
 
       // Primeiro criar usuário no Auth
@@ -107,21 +114,20 @@ const UserCreate = () => {
 
       // Buscar o ID da permissão na tabela permissoes baseado no nome
       let permissaoId = null;
-      const { data: permissaoData, error: permissaoError } = await supabase
-        .from('permissoes')
-        .select('id')
-        .eq('nome', permissaoSelecionada)
-        .single();
+      if (permissaoSelecionada) {
+        const { data: permissaoData, error: permissaoError } = await supabase
+          .from('permissoes')
+          .select('id')
+          .eq('nome', permissaoSelecionada)
+          .single();
 
-      if (!permissaoError && permissaoData) {
-        permissaoId = permissaoData.id;
-      } else {
-        console.warn(`Permissão '${permissaoSelecionada}' não encontrada na tabela 'permissoes'.`);
+        if (!permissaoError && permissaoData) {
+          permissaoId = permissaoData.id;
+        }
       }
 
-      // Determinar se o novo usuário será admin/dev baseado na permissão selecionada
-      const seráAdmin = (permissaoSelecionada === 'Admin' || permissaoSelecionada === 'Dev');
-      const seráDev = (permissaoSelecionada === 'Dev');
+      // Determinar se o novo usuário será admin baseado na permissão selecionada
+      const seráAdmin = permissaoSelecionada === 'Admin' || permissaoSelecionada === 'Dev';
 
       // Criar perfil na tabela cliente
       const { error: clienteError } = await supabase
@@ -134,7 +140,7 @@ const UserCreate = () => {
           nivel_dificuldade: nivelDificuldade || 'iniciante',
           permissao_id: permissaoId,
           is_admin: seráAdmin,
-          is_dev: seráDev,
+          is_dev: permissaoSelecionada === 'Dev',
           bloqueado: bloqueado || false,
           ativo: true,
           data_criacao: new Date().toISOString()
@@ -173,7 +179,7 @@ const UserCreate = () => {
     );
   }
 
-  if (!userPermissions?.canAccessUserCreate) {
+  if (!isAdmin) {
     return (
       <div className="flex items-center justify-center min-h-screen">
         <Card className="w-full max-w-md">
@@ -183,7 +189,7 @@ const UserCreate = () => {
               Acesso Negado
             </CardTitle>
             <CardDescription className="text-center">
-              Você não tem permissão para acessar esta página.
+              Apenas administradores e desenvolvedores podem acessar esta página.
             </CardDescription>
           </CardHeader>
           <CardContent className="text-center">
@@ -302,22 +308,14 @@ const UserCreate = () => {
                   className="space-y-2"
                   required
                 >
-                  {permissoes.map((permissao) => {
-                    const canSelect = 
-                      (permissao.nome === 'Dev' && userPermissions?.canCreateDevUsers) ||
-                      (permissao.nome === 'Admin' && userPermissions?.canCreateAdminUsers) ||
-                      (permissao.nome === 'Pro' && userPermissions?.canCreateProUsers) ||
-                      (permissao.nome === 'Free' && userPermissions?.canCreateFreeUsers);
-
-                    return (
-                      <div key={permissao.id} className="flex items-center space-x-2">
-                        <RadioGroupItem value={permissao.nome} id={permissao.id} disabled={!canSelect} />
-                        <Label htmlFor={permissao.id} className={`cursor-pointer ${!canSelect ? 'text-muted-foreground opacity-70' : ''}`}>
-                          {permissao.nome}
-                        </Label>
-                      </div>
-                    );
-                  })}
+                  {permissoes.map((permissao) => (
+                    <div key={permissao.id} className="flex items-center space-x-2">
+                      <RadioGroupItem value={permissao.nome} id={permissao.id} />
+                      <Label htmlFor={permissao.id} className="cursor-pointer">
+                        {permissao.nome}
+                      </Label>
+                    </div>
+                  ))}
                 </RadioGroup>
               </div>
             </div>

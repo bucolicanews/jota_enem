@@ -8,8 +8,6 @@ import { Send, Loader2 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import type { User } from '@supabase/supabase-js';
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@/components/ui/resizable';
-import { requirePermission } from '@/utils/permissionCheck'; // Updated import
-import { showError } from '@/utils/toast';
 
 interface Profile {
   id: string;
@@ -40,7 +38,6 @@ const Chat = () => {
   const [newMessage, setNewMessage] = useState('');
   const [loading, setLoading] = useState(true);
   const [onlineUsers, setOnlineUsers] = useState<OnlineUser[]>([]);
-  const [hasAccess, setHasAccess] = useState(false); // New state for access control
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
 
   const scrollToBottom = () => {
@@ -58,14 +55,6 @@ const Chat = () => {
         return;
       }
       setUser(user);
-
-      const canAccess = await requirePermission(user.id, 'canAccessChat');
-      if (!canAccess) {
-        showError('Acesso negado. Você não tem permissão para acessar o chat.');
-        navigate('/dashboard');
-        return;
-      }
-      setHasAccess(true);
 
       const { data: profileData, error: profileError } = await supabase
         .from('cliente')
@@ -97,7 +86,7 @@ const Chat = () => {
 
   // Gerenciamento de presença e novas mensagens
   useEffect(() => {
-    if (!profile || !hasAccess) return; // Only subscribe if user has access
+    if (!profile) return;
 
     const channel = supabase.channel('chat-room', {
       config: {
@@ -158,7 +147,7 @@ const Chat = () => {
       channel.untrack();
       supabase.removeChannel(channel);
     };
-  }, [profile, hasAccess]);
+  }, [profile]);
 
   const handleSendMessage = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -193,14 +182,6 @@ const Chat = () => {
     }
     return name.substring(0, 2).toUpperCase();
   };
-
-  if (!hasAccess) {
-    return (
-      <div className="flex items-center justify-center min-h-screen">
-        <Loader2 className="h-8 w-8 animate-spin" />
-      </div>
-    );
-  }
 
   return (
     <ResizablePanelGroup direction="horizontal" className="h-full w-full">

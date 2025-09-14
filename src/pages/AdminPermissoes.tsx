@@ -11,12 +11,12 @@ import { showSuccess, showError } from '@/utils/toast';
 import { Loader2, PlusCircle, Pencil, Trash2, Shield } from 'lucide-react';
 import type { User } from '@supabase/supabase-js';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
-import { requirePermission } from '@/utils/permissionCheck'; // Updated import
+import { requireAdmin } from '@/utils/permissionCheck';
 
 const AdminPermissoes = () => {
   const navigate = useNavigate();
   const [user, setUser] = useState<User | null>(null);
-  const [hasAccess, setHasAccess] = useState(false); // Changed from hasAdminAccess
+  const [hasAdminAccess, setHasAdminAccess] = useState(false);
   const [permissoes, setPermissoes] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -46,25 +46,21 @@ const AdminPermissoes = () => {
       }
       setUser(user);
 
-      const canAccess = await requirePermission(user.id, 'canAccessAdminPermissoes'); // Using granular permission
-      if (!canAccess) {
-        showError('Acesso negado. Apenas administradores e desenvolvedores podem gerenciar permissões.');
+      const hasAccess = await requireAdmin(user.id);
+      if (!hasAccess) {
+        showError('Acesso negado. Apenas administradores podem gerenciar permissões.');
         navigate('/dashboard');
         return;
       }
       
-      setHasAccess(true);
+      setHasAdminAccess(true);
       fetchPermissoes();
     };
     checkPermissions();
   }, [navigate, fetchPermissoes]);
 
-  if (!hasAccess) {
-    return (
-      <div className="flex items-center justify-center min-h-screen">
-        <Loader2 className="h-8 w-8 animate-spin" />
-      </div>
-    );
+  if (!hasAdminAccess) {
+    return <div>Verificando permissões...</div>;
   }
 
   return (

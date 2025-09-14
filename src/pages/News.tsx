@@ -3,10 +3,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { NewsCard } from '@/components/NewsCard';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { AlertTriangle, Loader2 } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
-import { requirePermission } from '@/utils/permissionCheck'; // Updated import
-import { showError } from '@/utils/toast';
+import { AlertTriangle } from 'lucide-react';
 
 interface NewsItem {
   id: string;
@@ -20,11 +17,9 @@ interface NewsItem {
 }
 
 const News = () => {
-  const navigate = useNavigate();
   const [items, setItems] = useState<NewsItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [hasAccess, setHasAccess] = useState(false); // New state for access control
 
   const fetchNewsFromDb = useCallback(async () => {
     setLoading(true);
@@ -45,32 +40,8 @@ const News = () => {
   }, []);
 
   useEffect(() => {
-    const checkPermissions = async () => {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) {
-        navigate('/login');
-        return;
-      }
-
-      const canAccess = await requirePermission(user.id, 'canAccessNews');
-      if (!canAccess) {
-        showError('Acesso negado. Você não tem permissão para acessar as notícias.');
-        navigate('/dashboard');
-        return;
-      }
-      setHasAccess(true);
-      fetchNewsFromDb();
-    };
-    checkPermissions();
-  }, [navigate, fetchNewsFromDb]);
-
-  if (!hasAccess) {
-    return (
-      <div className="flex items-center justify-center min-h-screen">
-        <Loader2 className="h-8 w-8 animate-spin" />
-      </div>
-    );
-  }
+    fetchNewsFromDb();
+  }, [fetchNewsFromDb]);
 
   return (
     <main>
