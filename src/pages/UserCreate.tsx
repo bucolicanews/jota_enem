@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Switch } from '@/components/ui/switch';
 import { useNavigate } from 'react-router-dom';
 import { showSuccess, showError } from '@/utils/toast';
@@ -14,7 +14,6 @@ import type { User } from '@supabase/supabase-js';
 interface Permissao {
   id: string;
   nome: string;
-  descricao: string | null;
 }
 
 const UserCreate = () => {
@@ -24,17 +23,23 @@ const UserCreate = () => {
   const [isAdmin, setIsAdmin] = useState(false);
   const [checkingPermissions, setCheckingPermissions] = useState(true);
   const [showPassword, setShowPassword] = useState(false);
-  const [permissoes, setPermissoes] = useState<Permissao[]>([]);
-  const [loadingPermissoes, setLoadingPermissoes] = useState(true);
   
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [nome, setNome] = useState('');
   const [apelido, setApelido] = useState('');
   const [nivelDificuldade, setNivelDificuldade] = useState('iniciante');
-  const [permissaoId, setPermissaoId] = useState('');
+  const [permissaoSelecionada, setPermissaoSelecionada] = useState('');
   const [isAdminForm, setIsAdminForm] = useState(false);
   const [bloqueado, setBloqueado] = useState(false);
+
+  // Permissões fixas com IDs correspondentes
+  const permissoes: Permissao[] = [
+    { id: 'free', nome: 'Free' },
+    { id: 'pro', nome: 'Pro' },
+    { id: 'admin', nome: 'Admin' },
+    { id: 'dev', nome: 'Dev' }
+  ];
 
   useEffect(() => {
     const checkPermissions = async () => {
@@ -61,23 +66,7 @@ const UserCreate = () => {
       setCheckingPermissions(false);
     };
 
-    const fetchPermissoes = async () => {
-      const { data, error } = await supabase
-        .from('permissoes')
-        .select('id, nome, descricao')
-        .order('nome', { ascending: true });
-
-      if (error) {
-        console.error('Erro ao carregar permissões:', error);
-        showError('Não foi possível carregar as permissões');
-      } else {
-        setPermissoes(data || []);
-      }
-      setLoadingPermissoes(false);
-    };
-
     checkPermissions();
-    fetchPermissoes();
   }, [navigate]);
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -96,18 +85,7 @@ const UserCreate = () => {
     setLoading(true);
 
     try {
-      // Verificar se o email já existe
-      const { data: existingUser } = await supabase
-        .from('cliente')
-        .select('id')
-        .eq('email', email)
-        .single();
-
-      if (existingUser) {
-        throw new Error('Já existe um usuário com este email');
-      }
-
-      // Criar usuário usando RPC ou método direto
+      // Primeiro criar usuário no Auth
       const { data: authData, error: authError } = await supabase.auth.admin.createUser({
         email,
         password,
@@ -116,6 +94,20 @@ const UserCreate = () => {
       });
 
       if (authError) throw authError;
+
+      // Buscar o ID da permissão na tabela permissoes baseado no nome
+      let permissaoId = null;
+      if (permissaoSelecionada) {
+        const { data: permissaoData, error: permissaoError } = await supabase
+          .from('permissoes')
+          .select('id')
+          .eq('nome', permissaoSelecionada)
+          .single();
+
+        if (!permissaoError && permissaoData) {
+          permissaoId = permissaoData.id;
+        }
+      }
 
       // Criar perfil na tabela cliente
       const { error: clienteError } = await supabase
@@ -126,7 +118,7 @@ const UserCreate = () => {
           nome: nome || '',
           apelido: apelido || '',
           nivel_dificuldade: nivelDificuldade || 'iniciante',
-          permissao_id: permissaoId || null,
+          permissao_id: permissaoId,
           is_admin: isAdminForm || false,
           bloqueado: bloqueado || false,
           ativo: true,
@@ -134,7 +126,7 @@ const UserCreate = () => {
         });
 
       if (clienteError) {
-        // Rollback: deletar usuário do Auth
+        // Rollback: deletar usuário do Auth se falhar ao criar perfil
         await supabase.auth.admin.deleteUser(authData.user.id);
         throw clienteError;
       }
@@ -147,7 +139,7 @@ const UserCreate = () => {
       setNome('');
       setApelido('');
       setNivelDificuldade('iniciante');
-      setPermissaoId('');
+      setPermissaoSelecionada('');
       setIsAdminForm(false);
       setBloqueado(false);
 
@@ -276,33 +268,34 @@ const UserCreate = () => {
 
               <div className="space-y-2">
                 <Label htmlFor="nivelDificuldade">Nível de Dificuldade</Label>
-                <Select value={nivelDificuldade} onValueChange={setNivelDificuldade}>
-                  <SelectTrigger id="nivelDificuldade">
-                    <SelectValue placeholder="Selecione o nível" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="iniciante">Iniciante</SelectItem>
-                    <SelectItem value="intermediario">Intermediário</SelectItem>
-                    <SelectItem value="avancado">Avançado</SelectItem>
-                  </SelectContent>
-                </Select>
+                <select
+                  id="nivelDificuldade"
+                  value={nivelDificuldade}
+                  onChange={(e) => setNivelDificuldade(e.target.value)}
+                  className="w-full px-3 py-2 border rounded-md"
+                >
+                  <option value="iniciante">Iniciante</option>
+                  <option value="intermediario">Intermediário</option>
+                  <option value="avancado">Avançado</option>
+                </select>
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="permissao">Permissão</Label>
-                <Select value={permissaoId} onValueChange={setPermissaoId}>
-                  <SelectTrigger id="permissao">
-                    <SelectValue placeholder="Selecione a permissão" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="">Nenhuma (Usuário Básico)</SelectItem>
-                    {permissoes.map((permissao) => (
-                      <SelectItem key={permissao.id} value={permissao.id}>
+                <Label>Tipo de Permissão</Label>
+                <RadioGroup
+                  value={permissaoSelecionada}
+                  onValueChange={setPermissaoSelecionada}
+                  className="space-y-2"
+                >
+                  {permissoes.map((permissao) => (
+                    <div key={permissao.id} className="flex items-center space-x-2">
+                      <RadioGroupItem value={permissao.nome} id={permissao.id} />
+                      <Label htmlFor={permissao.id} className="cursor-pointer">
                         {permissao.nome}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                      </Label>
+                    </div>
+                  ))}
+                </RadioGroup>
               </div>
             </div>
 
