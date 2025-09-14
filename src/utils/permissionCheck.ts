@@ -29,7 +29,7 @@ export const checkUserPermissions = async (userId: string): Promise<UserPermissi
       return {
         isAdmin: false,
         isDev: false,
-        permissionLevel: false,
+        permissionLevel: 'Free',
         canAccessAdmin: false,
         canManageContent: false,
         canManageUsers: false,
@@ -45,7 +45,7 @@ export const checkUserPermissions = async (userId: string): Promise<UserPermissi
     const isDev = profile.is_dev || false;
 
     // DEV tem acesso TOTAL a tudo
-    const canAccessAdmin = isAdmin || isDev || permissionName === 'Admin' || permissionName === 'Dev';
+    const canAccessAdmin = isAdmin || isDev || permissionName === 'Admin' || permissionName === 'Dev' || permissionName === 'Pro' || permissionName === 'Free';
     const canManageContent = canAccessAdmin || permissionName === 'Pro';
     const canManageUsers = isAdmin || isDev;
     const canCreateUsers = isAdmin || isDev; // DEV pode criar usuários
