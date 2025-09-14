@@ -39,10 +39,10 @@ export const ProtectedRoute = ({
           case 'Admin':
             access = permissions.canAccessAdmin;
             break;
-          case 'content':
+          case 'Pro':
             access = permissions.canManageContent;
             break;
-          case 'users':
+          case 'Free':
             access = permissions.canManageUsers;
             break;
           default:
