@@ -1,6 +1,7 @@
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
 import { Toaster } from '@/components/ui/sonner';
 import { MainLayout } from '@/components/MainLayout';
+import { ProtectedRoute } from '@/components/ProtectedRoute';
 import Home from './pages/Home';
 import Login from './pages/Login';
 import Dashboard from './pages/Dashboard';
@@ -25,19 +26,106 @@ function App() {
         <Route path="/" element={<Home />} />
         <Route path="/login" element={<Login />} />
         <Route path="/update-password" element={<UpdatePassword />} />
-        <Route path="/dashboard" element={<MainLayout title="Dashboard"><Dashboard /></MainLayout>} />
-        <Route path="/perfil" element={<MainLayout title="Meu Perfil"><Profile /></MainLayout>} />
-        <Route path="/documentos" element={<MainLayout title="Meus Documentos"><Documents /></MainLayout>} />
-        <Route path="/language-models" element={<MainLayout title="Modelos de IA"><LanguageModels /></MainLayout>} />
-        <Route path="/chat" element={<MainLayout title="Chat da Turma" useContainer={false}><Chat /></MainLayout>} />
-        <Route path="/forum" element={<MainLayout title="Fórum" useContainer={false}><Forum /></MainLayout>} />
-        <Route path="/forum/:topicId" element={<MainLayout title="Fórum" useContainer={false}><Forum /></MainLayout>} />
-        <Route path="/noticias" element={<MainLayout title="Notícias e Vídeos"><News /></MainLayout>} />
-        <Route path="/admin/news" element={<MainLayout title="Admin - Notícias"><AdminNews /></MainLayout>} />
-        <Route path="/admin/profiles" element={<MainLayout title="Admin - Perfis"><AdminProfiles /></MainLayout>} />
-        <Route path="/admin/companies" element={<MainLayout title="Admin - Empresas"><AdminCompanies /></MainLayout>} />
-        <Route path="/admin/permissoes" element={<MainLayout title="Admin - Permissões"><AdminPermissoes /></MainLayout>} />
-        <Route path="/user-create" element={<MainLayout title="Cadastrar Usuário"><UserCreate /></MainLayout>} />
+        
+        {/* Rotas protegidas - Free */}
+        <Route path="/dashboard" element={
+          <MainLayout title="Dashboard">
+            <ProtectedRoute>
+              <Dashboard />
+            </ProtectedRoute>
+          </MainLayout>
+        } />
+        <Route path="/perfil" element={
+          <MainLayout title="Meu Perfil">
+            <ProtectedRoute>
+              <Profile />
+            </ProtectedRoute>
+          </MainLayout>
+        } />
+        <Route path="/noticias" element={
+          <MainLayout title="Notícias e Vídeos">
+            <ProtectedRoute>
+              <News />
+            </ProtectedRoute>
+          </MainLayout>
+        } />
+        <Route path="/forum" element={
+          <MainLayout title="Fórum" useContainer={false}>
+            <ProtectedRoute>
+              <Forum />
+            </ProtectedRoute>
+          </MainLayout>
+        } />
+        <Route path="/forum/:topicId" element={
+          <MainLayout title="Fórum" useContainer={false}>
+            <ProtectedRoute>
+              <Forum />
+            </ProtectedRoute>
+          </MainLayout>
+        } />
+        <Route path="/chat" element={
+          <MainLayout title="Chat da Turma" useContainer={false}>
+            <ProtectedRoute>
+              <Chat />
+            </ProtectedRoute>
+          </MainLayout>
+        } />
+
+        {/* Rotas protegidas - Pro */}
+        <Route path="/documentos" element={
+          <MainLayout title="Meus Documentos">
+            <ProtectedRoute requiredFeature="pro">
+              <Documents />
+            </ProtectedRoute>
+          </MainLayout>
+        } />
+        <Route path="/language-models" element={
+          <MainLayout title="Modelos de IA">
+            <ProtectedRoute requiredFeature="pro">
+              <LanguageModels />
+            </ProtectedRoute>
+          </MainLayout>
+        } />
+
+        {/* Rotas protegidas - Admin */}
+        <Route path="/user-create" element={
+          <MainLayout title="Cadastrar Usuário">
+            <ProtectedRoute requiredFeature="users">
+              <UserCreate />
+            </ProtectedRoute>
+          </MainLayout>
+        } />
+        <Route path="/admin/news" element={
+          <MainLayout title="Admin - Notícias">
+            <ProtectedRoute requiredFeature="content">
+              <AdminNews />
+            </ProtectedRoute>
+          </MainLayout>
+        } />
+        <Route path="/admin/profiles" element={
+          <MainLayout title="Admin - Perfis">
+            <ProtectedRoute requiredFeature="users">
+              <AdminProfiles />
+            </ProtectedRoute>
+          </MainLayout>
+        } />
+        <Route path="/admin/companies" element={
+          <MainLayout title="Admin - Empresas">
+            <ProtectedRoute requiredFeature="admin">
+              <AdminCompanies />
+            </ProtectedRoute>
+          </MainLayout>
+        } />
+
+        {/* Rotas protegidas - Dev */}
+        <Route path="/admin/permissoes" element={
+          <MainLayout title="Admin - Permissões">
+            <ProtectedRoute requiredPermission="Dev">
+              <AdminPermissoes />
+            </ProtectedRoute>
+          </MainLayout>
+        } />
+
         <Route path="*" element={<NotFound />} />
       </Routes>
       <Toaster />
