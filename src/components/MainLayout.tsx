@@ -1,8 +1,10 @@
-import { useNavigate } from 'react-router-dom';
-import { Button } from '@/components/ui/button';
+import { Outlet } from 'react-router-dom';
+import { Toaster } from '@/components/ui/toaster';
+import UserNav from './UserNav';
 import { ArrowLeft, Home, User, MessageSquare, BookOpen, Newspaper, Settings } from 'lucide-react';
 import React from 'react';
-import { UserNav } from './UserNav';
+import { useNavigate } from 'react-router-dom';
+import { Button } from '@/components/ui/button';
 
 interface MainLayoutProps {
   children: React.ReactNode;
@@ -16,7 +18,7 @@ export const MainLayout = ({ children, title, showBackButton = true, actions, us
   const navigate = useNavigate();
 
   return (
-    <div className="flex flex-col h-screen bg-gray-100">
+    <div className="flex flex-col h-screen bg-gray-100 overflow-x-hidden">
       {/* Header com logo e navegação */}
       <header className="flex-shrink-0 sticky top-0 z-50 w-full border-b bg-white backdrop-blur supports-[backdrop-filter]:bg-white/95">
         <div className="container flex h-16 items-center justify-between">
