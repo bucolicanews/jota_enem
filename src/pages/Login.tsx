@@ -7,7 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { PasswordInput } from '@/components/ui/password-input';
-import { showSuccess, showError } from '@/utils/toast';
+import { showSuccess, showError, showErroEmailJaCadastrado } from '@/utils/toast';
 import { Loader2 } from 'lucide-react';
 
 const Login = () => {
@@ -19,12 +19,36 @@ const Login = () => {
   const handleSignUp = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
+    
+    // Verificar se o email já existe antes de tentar cadastrar
+    const { data: existingUsers, error: checkError } = await supabase
+      .from('cliente')
+      .select('email')
+      .eq('email', email)
+      .limit(1);
+
+    if (checkError) {
+      showError('Erro ao verificar email: ' + checkError.message);
+      setLoading(false);
+      return;
+    }
+
+    if (existingUsers && existingUsers.length > 0) {
+      showErroEmailJaCadastrado();
+      setLoading(false);
+      return;
+    }
+
     const { error } = await supabase.auth.signUp({
       email,
       password,
     });
     if (error) {
-      showError(error.message);
+      if (error.message.includes('already registered') || error.message.includes('already exists')) {
+        showErroEmailJaCadastrado();
+      } else {
+        showError('Erro ao criar conta: ' + error.message);
+      }
     } else {
       showSuccess('Cadastro realizado! Verifique seu e-mail para confirmação.');
     }
@@ -39,7 +63,13 @@ const Login = () => {
       password,
     });
     if (error) {
-      showError(error.message);
+      if (error.message.includes('Invalid login credentials')) {
+        showError('Email ou senha incorretos');
+      } else if (error.message.includes('Email not confirmed')) {
+        showError('Email não confirmado. Verifique sua caixa de entrada.');
+      } else {
+        showError('Erro ao fazer login: ' + error.message);
+      }
     } else {
       navigate('/dashboard');
     }
@@ -56,7 +86,7 @@ const Login = () => {
       redirectTo: `${window.location.origin}/update-password`,
     });
     if (error) {
-      showError(error.message);
+      showError('Erro ao enviar email de recuperação: ' + error.message);
     } else {
       showSuccess('Link para redefinição de senha enviado para o seu e-mail.');
     }

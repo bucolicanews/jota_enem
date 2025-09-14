@@ -12,7 +12,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { useNavigate } from 'react-router-dom';
-import { Shield } from 'lucide-react';
+import { Shield, LogOut, User as UserIcon, Settings } from 'lucide-react';
 import type { User } from '@supabase/supabase-js';
 import { getPermissionStyle } from '@/utils/permissionStyles';
 
@@ -108,7 +108,7 @@ export function UserNav() {
 
   return (
     <div className="flex items-center gap-3">
-      {/* Badge de permissão com hover elegante */}
+      {/* Badge de permissão */}
       <div className={`px-3 py-1 rounded-full text-xs font-medium border flex items-center gap-1 transition-all duration-200 hover:scale-105 ${permissionStyle.bgColor} ${permissionStyle.borderColor} ${permissionStyle.color} hover:shadow-md`}>
         <Shield className={`h-3 w-3 ${permissionStyle.iconColor}`} />
         <span className="capitalize font-semibold">
@@ -145,11 +145,17 @@ export function UserNav() {
           <DropdownMenuSeparator />
           <DropdownMenuGroup>
             <DropdownMenuItem onClick={() => navigate('/perfil')}>
+              <UserIcon className="mr-2 h-4 w-4" />
               Meu Perfil
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={() => navigate('/dashboard')}>
+              <Settings className="mr-2 h-4 w-4" />
+              Dashboard
             </DropdownMenuItem>
           </DropdownMenuGroup>
           <DropdownMenuSeparator />
           <DropdownMenuItem onClick={handleLogout}>
+            <LogOut className="mr-2 h-4 w-4" />
             Sair
           </DropdownMenuItem>
         </DropdownMenuContent>
