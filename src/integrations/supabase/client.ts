@@ -2,9 +2,20 @@
 import { createClient } from '@supabase/supabase-js';
 
 const SUPABASE_URL = "https://yveobskzyejuaixqsgid.supabase.co";
-const SUPABASE_PUBLISHABLE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inl2ZW9ic2t6eWVqdWFpeHFzZ2lkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTc3MjQ3ODgsImV4cCI6MjA3MzMwMDc4OH0.aMGJK0KrOShuTAMU2K1we90DC9YuE7ucNQIF_0VWDP8";
+// Usando exclusivamente a variável de ambiente api_supabase
+const SUPABASE_PUBLISHABLE_KEY = import.meta.env.VITE_API_SUPABASE;
+
+if (!SUPABASE_PUBLISHABLE_KEY) {
+  console.error('Variável de ambiente VITE_API_SUPABASE não está definida');
+}
 
 // Import the supabase client like this:
 // import { supabase } from "@/integrations/supabase/client";
 
-export const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+export const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+  auth: {
+    autoRefreshToken: true,
+    persistSession: true,
+    detectSessionInUrl: true
+  }
+});
