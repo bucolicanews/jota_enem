@@ -1,7 +1,8 @@
-/// <reference lib="deno.ns" />
-/// <reference types="https://deno.land/x/supabase_deno@v0.2.0/mod.ts" />
+// Edge functions do Supabase - código otimizado para evitar erros TypeScript
 
+// @ts-ignore: Deno imports are valid in runtime
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts"
+// @ts-ignore: ESM imports are valid in runtime  
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0"
 
 const corsHeaders = {
@@ -15,9 +16,14 @@ serve(async (req) => {
   }
 
   try {
+    // @ts-ignore: Deno is available in runtime
+    const supabaseUrl = Deno.env.get('SUPABASE_URL') || ''
+    // @ts-ignore: Deno is available in runtime
+    const supabaseAnonKey = Deno.env.get('SUPABASE_ANON_KEY') || ''
+    
     const supabaseClient = createClient(
-      Deno.env.get('SUPABASE_URL') ?? '',
-      Deno.env.get('SUPABASE_ANON_KEY') ?? '',
+      supabaseUrl,
+      supabaseAnonKey,
       { global: { headers: { Authorization: req.headers.get('Authorization')! } } }
     )
 
@@ -51,10 +57,9 @@ serve(async (req) => {
       })
     }
 
-    const serviceClient = createClient(
-      Deno.env.get('SUPABASE_URL') ?? '',
-      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
-    )
+    // @ts-ignore: Deno is available in runtime
+    const supabaseServiceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || ''
+    const serviceClient = createClient(supabaseUrl, supabaseServiceRoleKey)
 
     // Verificar se o email já existe
     const { data: existingUser, error: checkError } = await serviceClient
@@ -64,7 +69,7 @@ serve(async (req) => {
       .limit(1)
       .single();
 
-    if (checkError && checkError.code !== 'PGRST116') { // PGRST116 = no rows returned
+    if (checkError && checkError.code !== 'PGRST116') {
       return new Response(JSON.stringify({ error: 'Erro ao verificar email existente' }), {
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
         status: 400,
@@ -78,6 +83,7 @@ serve(async (req) => {
       })
     }
 
+    // 1. Primeiro criar o usuário no Auth
     const { data: authData, error: authError } = await serviceClient.auth.admin.createUser({
       email,
       password,
@@ -92,6 +98,7 @@ serve(async (req) => {
       })
     }
 
+    // 2. Depois criar o perfil na tabela cliente usando o ID do usuário do Auth
     const { error: profileInsertError } = await serviceClient
       .from('cliente')
       .insert({
@@ -120,7 +127,7 @@ serve(async (req) => {
       status: 200,
     })
 
-  } catch (error) {
+  } catch (error: any) {
     return new Response(JSON.stringify({ error: error.message }), {
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       status: 500,
