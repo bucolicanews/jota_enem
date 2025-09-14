@@ -27,6 +27,7 @@ export function UserNav() {
   const navigate = useNavigate();
   const [user, setUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     const fetchUserAndProfile = async () => {
@@ -71,6 +72,8 @@ export function UserNav() {
 
         } catch (error) {
           console.error('Erro ao carregar perfil:', error);
+        } finally {
+          setLoading(false);
         }
       }
     };
@@ -94,44 +97,63 @@ export function UserNav() {
   const displayName = profile?.apelido || profile?.nome || user?.email;
   const permissionStyle = profile?.permissao_nome ? getPermissionStyle(profile.permissao_nome) : getPermissionStyle('Usuário');
 
+  if (loading) {
+    return (
+      <div className="flex items-center gap-3">
+        <div className="h-9 w-9 rounded-full bg-gray-200 animate-pulse"></div>
+        <div className="h-4 w-20 bg-gray-200 rounded animate-pulse"></div>
+      </div>
+    );
+  }
+
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button variant="ghost" className="relative h-8 w-8 rounded-full">
-          <Avatar className="h-9 w-9">
-            <AvatarImage src={profile?.avatar_url || ''} alt={displayName || ''} />
-            <AvatarFallback>{getInitials(displayName)}</AvatarFallback>
-          </Avatar>
-        </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent className="w-56" align="end" forceMount>
-        <DropdownMenuLabel className="font-normal">
-          <div className="flex flex-col space-y-1">
-            <p className="text-sm font-medium leading-none">{displayName}</p>
-            <p className="text-xs leading-none text-muted-foreground">
-              {user?.email}
-            </p>
-            {profile?.permissao_nome && (
-              <div className="flex items-center gap-1 mt-1">
-                <Shield className={`h-3 w-3 ${permissionStyle.iconColor}`} />
-                <span className={`text-xs font-medium capitalize ${permissionStyle.color}`}>
-                  {profile.permissao_nome.toLowerCase()}
-                </span>
-              </div>
-            )}
-          </div>
-        </DropdownMenuLabel>
-        <DropdownMenuSeparator />
-        <DropdownMenuGroup>
-          <DropdownMenuItem onClick={() => navigate('/perfil')}>
-            Meu Perfil
+    <div className="flex items-center gap-3">
+      {/* Badge de permissão com hover elegante */}
+      <div className={`px-3 py-1 rounded-full text-xs font-medium border flex items-center gap-1 transition-all duration-200 hover:scale-105 ${permissionStyle.bgColor} ${permissionStyle.borderColor} ${permissionStyle.color} hover:shadow-md`}>
+        <Shield className={`h-3 w-3 ${permissionStyle.iconColor}`} />
+        <span className="capitalize font-semibold">
+          {profile?.permissao_nome?.toLowerCase() || 'usuário'}
+        </span>
+      </div>
+
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button variant="ghost" className="relative h-8 w-8 rounded-full hover:scale-105 transition-transform">
+            <Avatar className="h-9 w-9">
+              <AvatarImage src={profile?.avatar_url || ''} alt={displayName || ''} />
+              <AvatarFallback>{getInitials(displayName)}</AvatarFallback>
+            </Avatar>
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent className="w-56" align="end" forceMount>
+          <DropdownMenuLabel className="font-normal">
+            <div className="flex flex-col space-y-1">
+              <p className="text-sm font-medium leading-none">{displayName}</p>
+              <p className="text-xs leading-none text-muted-foreground">
+                {user?.email}
+              </p>
+              {profile?.permissao_nome && (
+                <div className="flex items-center gap-1 mt-1">
+                  <Shield className={`h-3 w-3 ${permissionStyle.iconColor}`} />
+                  <span className={`text-xs font-medium capitalize ${permissionStyle.color}`}>
+                    {profile.permissao_nome.toLowerCase()}
+                  </span>
+                </div>
+              )}
+            </div>
+          </DropdownMenuLabel>
+          <DropdownMenuSeparator />
+          <DropdownMenuGroup>
+            <DropdownMenuItem onClick={() => navigate('/perfil')}>
+              Meu Perfil
+            </DropdownMenuItem>
+          </DropdownMenuGroup>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem onClick={handleLogout}>
+            Sair
           </DropdownMenuItem>
-        </DropdownMenuGroup>
-        <DropdownMenuSeparator />
-        <DropdownMenuItem onClick={handleLogout}>
-          Sair
-        </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </div>
   );
 }
