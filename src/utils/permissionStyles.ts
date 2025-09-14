@@ -25,6 +25,7 @@ export const getPermissionStyle = (permissionName: string): PermissionStyle => {
         iconColor: 'text-purple-600'
       };
     
+    
     case 'pro':
       return {
         color: 'text-indigo-900',
@@ -33,7 +34,7 @@ export const getPermissionStyle = (permissionName: string): PermissionStyle => {
         iconColor: 'text-indigo-600'
       };
    
-    case 'free':
+    case 'frre':
     default:
       return {
         color: 'text-gray-900',

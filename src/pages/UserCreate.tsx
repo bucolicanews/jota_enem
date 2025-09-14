@@ -23,15 +23,22 @@ const UserCreate = () => {
   const [isAdmin, setIsAdmin] = useState(false);
   const [checkingPermissions, setCheckingPermissions] = useState(true);
   const [showPassword, setShowPassword] = useState(false);
-  const [permissoes, setPermissoes] = useState<Permissao[]>([]);
   
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [nome, setNome] = useState('');
   const [apelido, setApelido] = useState('');
   const [nivelDificuldade, setNivelDificuldade] = useState('iniciante');
-  const [permissaoSelecionada, setPermissaoSelecionada] = useState('Free');
+  const [permissaoSelecionada, setPermissaoSelecionada] = useState('');
   const [bloqueado, setBloqueado] = useState(false);
+
+  // Permissões fixas com IDs correspondentes
+  const permissoes: Permissao[] = [
+    { id: 'free', nome: 'Free' },
+    { id: 'pro', nome: 'Pro' },
+    { id: 'admin', nome: 'Admin' },
+    { id: 'dev', nome: 'Dev' }
+  ];
 
   useEffect(() => {
     const checkPermissions = async () => {
@@ -62,20 +69,6 @@ const UserCreate = () => {
 
     checkPermissions();
   }, [navigate]);
-
-  useEffect(() => {
-    const fetchPermissoes = async () => {
-      const { data, error } = await supabase
-        .from('permissoes')
-        .select('id, nome')
-        .order('nome', { ascending: true });
-
-      if (!error && data) {
-        setPermissoes(data);
-      }
-    };
-    fetchPermissoes();
-  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -109,7 +102,17 @@ const UserCreate = () => {
         throw new Error('Você não tem permissão para criar usuários.');
       }
 
-      // Buscar o ID da permissão selecionada
+      // Primeiro criar usuário no Auth
+      const { data: authData, error: authError } = await supabase.auth.admin.createUser({
+        email,
+        password,
+        email_confirm: true,
+        user_metadata: { full_name: nome }
+      });
+
+      if (authError) throw authError;
+
+      // Buscar o ID da permissão na tabela permissoes baseado no nome
       let permissaoId = null;
       if (permissaoSelecionada) {
         const { data: permissaoData, error: permissaoError } = await supabase
@@ -126,17 +129,7 @@ const UserCreate = () => {
       // Determinar se o novo usuário será admin baseado na permissão selecionada
       const seráAdmin = permissaoSelecionada === 'Admin' || permissaoSelecionada === 'Dev';
 
-      // Primeiro criar usuário no Auth
-      const { data: authData, error: authError } = await supabase.auth.admin.createUser({
-        email,
-        password,
-        email_confirm: true,
-        user_metadata: { full_name: nome }
-      });
-
-      if (authError) throw authError;
-
-      // Criar perfil na tabela cliente com permissão Free por padrão
+      // Criar perfil na tabela cliente
       const { error: clienteError } = await supabase
         .from('cliente')
         .insert({
@@ -145,7 +138,7 @@ const UserCreate = () => {
           nome: nome || '',
           apelido: apelido || '',
           nivel_dificuldade: nivelDificuldade || 'iniciante',
-          permissao_id: permissaoId, // Usar a permissão selecionada (Free por padrão)
+          permissao_id: permissaoId,
           is_admin: seráAdmin,
           is_dev: permissaoSelecionada === 'Dev',
           bloqueado: bloqueado || false,
@@ -167,7 +160,7 @@ const UserCreate = () => {
       setNome('');
       setApelido('');
       setNivelDificuldade('iniciante');
-      setPermissaoSelecionada('Free');
+      setPermissaoSelecionada('');
       setBloqueado(false);
 
     } catch (error: any) {
