@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -8,11 +8,16 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Switch } from '@/components/ui/switch';
 import { useNavigate } from 'react-router-dom';
 import { showSuccess, showError } from '@/utils/toast';
-import { Loader2, ArrowLeft } from 'lucide-react';
+import { Loader2, ArrowLeft, ShieldAlert } from 'lucide-react';
+import type { User } from '@supabase/supabase-js';
 
 const UserCreate = () => {
   const navigate = useNavigate();
   const [loading, setLoading] = useState(false);
+  const [user, setUser] = useState<User | null>(null);
+  const [isAdmin, setIsAdmin] = useState(false);
+  const [isDev, setIsDev] = useState(false);
+  const [checkingPermissions, setCheckingPermissions] = useState(true);
   
   // Dados do formulário
   const [email, setEmail] = useState('');
@@ -20,9 +25,38 @@ const UserCreate = () => {
   const [nome, setNome] = useState('');
   const [apelido, setApelido] = useState('');
   const [nivelDificuldade, setNivelDificuldade] = useState('iniciante');
-  const [isAdmin, setIsAdmin] = useState(false);
-  const [isDev, setIsDev] = useState(false);
+  const [isAdminForm, setIsAdminForm] = useState(false);
+  const [isDevForm, setIsDevForm] = useState(false);
   const [bloqueado, setBloqueado] = useState(false);
+
+  useEffect(() => {
+    const checkPermissions = async () => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) {
+        navigate('/login');
+        return;
+      }
+      setUser(user);
+
+      const { data: profile, error } = await supabase
+        .from('cliente')
+        .select('is_admin, is_dev')
+        .eq('id', user.id)
+        .single();
+
+      if (error || (!profile?.is_admin && !profile?.is_dev)) {
+        showError('Acesso negado. Apenas administradores e desenvolvedores podem cadastrar usuários.');
+        navigate('/dashboard');
+        return;
+      }
+
+      setIsAdmin(profile?.is_admin || false);
+      setIsDev(profile?.is_dev || false);
+      setCheckingPermissions(false);
+    };
+
+    checkPermissions();
+  }, [navigate]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -63,8 +97,8 @@ const UserCreate = () => {
           nome,
           apelido,
           nivel_dificuldade: nivelDificuldade,
-          is_admin: isAdmin,
-          is_dev: isDev,
+          is_admin: isAdminForm,
+          is_dev: isDevForm,
           bloqueado,
           ativo: true
         });
@@ -84,6 +118,37 @@ const UserCreate = () => {
       setLoading(false);
     }
   };
+
+  if (checkingPermissions) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <Loader2 className="h-8 w-8 animate-spin" />
+      </div>
+    );
+  }
+
+  if (!isAdmin && !isDev) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <Card className="w-full max-w-md">
+          <CardHeader>
+            <CardTitle className="text-center text-destructive">
+              <ShieldAlert className="h-12 w-12 mx-auto mb-4" />
+              Acesso Negado
+            </CardTitle>
+            <CardDescription className="text-center">
+              Apenas administradores e desenvolvedores podem acessar esta página.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="text-center">
+            <Button onClick={() => navigate('/dashboard')}>
+              Voltar para o Dashboard
+            </Button>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
 
   return (
     <div className="container max-w-2xl py-8">
@@ -171,8 +236,8 @@ const UserCreate = () => {
               <div className="flex items-center space-x-2">
                 <Switch
                   id="isAdmin"
-                  checked={isAdmin}
-                  onCheckedChange={setIsAdmin}
+                  checked={isAdminForm}
+                  onCheckedChange={setIsAdminForm}
                 />
                 <Label htmlFor="isAdmin">É Administrador</Label>
               </div>
@@ -180,8 +245,8 @@ const UserCreate = () => {
               <div className="flex items-center space-x-2">
                 <Switch
                   id="isDev"
-                  checked={isDev}
-                  onCheckedChange={setIsDev}
+                  checked={isDevForm}
+                  onCheckedChange={setIsDevForm}
                 />
                 <Label htmlFor="isDev">É Desenvolvedor</Label>
               </div>
