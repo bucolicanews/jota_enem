@@ -58,24 +58,35 @@ export const checkUserPermissions = async (userId: string | undefined): Promise<
   }
 
   try {
-    const { data: profile, error } = await supabase
+    const { data: profileData, error: profileError } = await supabase
       .from('cliente')
       .select(`
         is_admin,
         is_dev,
-        permissao_id,
-        permissoes(nome)
-      `)
+        permissao_id
+      `) // Seleciona apenas o permissao_id
       .eq('id', userId)
       .single();
 
-    if (error || !profile) {
-      console.error('Erro ao verificar permissões ou perfil não encontrado:', error);
-      return { ...defaultPermissions, isAuthenticated: true }; // User is authenticated but no profile/permissions found
+    if (profileError || !profileData) {
+      console.error('Erro ao verificar permissões ou perfil não encontrado:', profileError);
+      return { ...defaultPermissions, isAuthenticated: true }; // Usuário autenticado, mas sem perfil/permissões encontradas
     }
 
-    // Correção: Acessar o nome da permissão do primeiro elemento do array 'permissoes'
-    const permissionName = profile.permissoes?.[0]?.nome || 'Free';
+    let permissionName = 'Free';
+    if (profileData.permissao_id) {
+      const { data: permissao, error: permissaoError } = await supabase
+        .from('permissoes')
+        .select('nome')
+        .eq('id', profileData.permissao_id)
+        .single();
+
+      if (!permissaoError && permissao) {
+        permissionName = permissao.nome;
+      } else {
+        console.warn('Permissão não encontrada para permissao_id:', profileData.permissao_id, permissaoError);
+      }
+    }
     
     const permissions: UserPermissions = {
       ...defaultPermissions,
@@ -146,7 +157,7 @@ type BooleanPermissionKeys = {
   [K in keyof UserPermissions]: UserPermissions[K] extends boolean ? K : never
 }[keyof UserPermissions];
 
-// Correção: Restringir permissionKey para aceitar apenas chaves que retornam booleanos
+// Restringir permissionKey para aceitar apenas chaves que retornam booleanos
 export const requirePermission = async (userId: string | undefined, permissionKey: BooleanPermissionKeys): Promise<boolean> => {
   const permissions = await checkUserPermissions(userId);
   return permissions[permissionKey];
