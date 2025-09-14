@@ -1,6 +1,6 @@
 import { Outlet } from 'react-router-dom';
 import { Toaster } from '@/components/ui/toaster';
-import UserNav from './UserNav';
+import { UserNav } from './UserNav';
 import { ArrowLeft, Home, User, MessageSquare, BookOpen, Newspaper, Settings } from 'lucide-react';
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
