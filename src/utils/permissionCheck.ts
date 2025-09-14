@@ -7,6 +7,8 @@ export interface UserPermissions {
   canAccessAdmin: boolean;
   canManageContent: boolean;
   canManageUsers: boolean;
+  canCreateUsers: boolean;
+  canManageEverything: boolean;
 }
 
 export const checkUserPermissions = async (userId: string): Promise<UserPermissions> => {
@@ -30,7 +32,9 @@ export const checkUserPermissions = async (userId: string): Promise<UserPermissi
         permissionLevel: 'Free',
         canAccessAdmin: false,
         canManageContent: false,
-        canManageUsers: false
+        canManageUsers: false,
+        canCreateUsers: false,
+        canManageEverything: false
       };
     }
 
@@ -40,10 +44,12 @@ export const checkUserPermissions = async (userId: string): Promise<UserPermissi
     const isAdmin = profile.is_admin || false;
     const isDev = profile.is_dev || false;
 
-    // Definir permissões baseadas no nível
+    // DEV tem acesso TOTAL a tudo
     const canAccessAdmin = isAdmin || isDev || permissionName === 'Admin' || permissionName === 'Dev';
     const canManageContent = canAccessAdmin || permissionName === 'Pro';
     const canManageUsers = isAdmin || isDev;
+    const canCreateUsers = isAdmin || isDev; // DEV pode criar usuários
+    const canManageEverything = isDev; // Apenas DEV tem acesso TOTAL completo
 
     return {
       isAdmin,
@@ -51,7 +57,9 @@ export const checkUserPermissions = async (userId: string): Promise<UserPermissi
       permissionLevel: permissionName,
       canAccessAdmin,
       canManageContent,
-      canManageUsers
+      canManageUsers,
+      canCreateUsers,
+      canManageEverything
     };
   } catch (error) {
     console.error('Erro ao carregar permissões:', error);
@@ -61,7 +69,9 @@ export const checkUserPermissions = async (userId: string): Promise<UserPermissi
       permissionLevel: 'Free',
       canAccessAdmin: false,
       canManageContent: false,
-      canManageUsers: false
+      canManageUsers: false,
+      canCreateUsers: false,
+      canManageEverything: false
     };
   }
 };
@@ -74,4 +84,19 @@ export const requireAdmin = async (userId: string): Promise<boolean> => {
 export const requireContentManager = async (userId: string): Promise<boolean> => {
   const permissions = await checkUserPermissions(userId);
   return permissions.canManageContent;
+};
+
+export const requireUserManager = async (userId: string): Promise<boolean> => {
+  const permissions = await checkUserPermissions(userId);
+  return permissions.canManageUsers;
+};
+
+export const requireUserCreator = async (userId: string): Promise<boolean> => {
+  const permissions = await checkUserPermissions(userId);
+  return permissions.canCreateUsers;
+};
+
+export const requireFullAccess = async (userId: string): Promise<boolean> => {
+  const permissions = await checkUserPermissions(userId);
+  return permissions.canManageEverything;
 };

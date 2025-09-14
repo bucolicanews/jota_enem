@@ -48,7 +48,7 @@ const AdminProfiles = () => {
 
       const hasAccess = await requireAdmin(user.id);
       if (!hasAccess) {
-        showError('Acesso negado. Você não tem permissões de administrador.');
+        showError('Acesso negado. Apenas administradores e desenvolvedores podem acessar.');
         navigate('/dashboard');
         return;
       }
