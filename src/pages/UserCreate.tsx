@@ -30,7 +30,6 @@ const UserCreate = () => {
   const [apelido, setApelido] = useState('');
   const [nivelDificuldade, setNivelDificuldade] = useState('iniciante');
   const [permissaoSelecionada, setPermissaoSelecionada] = useState('');
-  const [isAdminForm, setIsAdminForm] = useState(false);
   const [bloqueado, setBloqueado] = useState(false);
 
   // Permissões fixas com IDs correspondentes
@@ -50,6 +49,7 @@ const UserCreate = () => {
       }
       setUser(user);
 
+      // Verificar se o usuário é admin OU dev (ambos podem criar usuários)
       const { data: profile, error } = await supabase
         .from('cliente')
         .select('is_admin, is_dev')
@@ -60,7 +60,8 @@ const UserCreate = () => {
         console.error('Erro ao verificar permissões:', error);
         setIsAdmin(false);
       } else if (profile) {
-        setIsAdmin(profile.is_admin || false);
+        // Permitir acesso se for admin OU dev
+        setIsAdmin(profile.is_admin || profile.is_dev || false);
       }
       
       setCheckingPermissions(false);
@@ -85,6 +86,22 @@ const UserCreate = () => {
     setLoading(true);
 
     try {
+      // Verificar se o usuário atual ainda tem permissão
+      const { data: { user: currentUser } } = await supabase.auth.getUser();
+      if (!currentUser) {
+        throw new Error('Sessão expirada. Faça login novamente.');
+      }
+
+      const { data: currentProfile } = await supabase
+        .from('cliente')
+        .select('is_admin, is_dev')
+        .eq('id', currentUser.id)
+        .single();
+
+      if (!currentProfile?.is_admin && !currentProfile?.is_dev) {
+        throw new Error('Você não tem permissão para criar usuários.');
+      }
+
       // Primeiro criar usuário no Auth
       const { data: authData, error: authError } = await supabase.auth.admin.createUser({
         email,
@@ -109,6 +126,9 @@ const UserCreate = () => {
         }
       }
 
+      // Determinar se o novo usuário será admin baseado na permissão selecionada
+      const seráAdmin = permissaoSelecionada === 'Admin' || permissaoSelecionada === 'Dev';
+
       // Criar perfil na tabela cliente
       const { error: clienteError } = await supabase
         .from('cliente')
@@ -119,7 +139,8 @@ const UserCreate = () => {
           apelido: apelido || '',
           nivel_dificuldade: nivelDificuldade || 'iniciante',
           permissao_id: permissaoId,
-          is_admin: isAdminForm || false,
+          is_admin: seráAdmin,
+          is_dev: permissaoSelecionada === 'Dev',
           bloqueado: bloqueado || false,
           ativo: true,
           data_criacao: new Date().toISOString()
@@ -140,7 +161,6 @@ const UserCreate = () => {
       setApelido('');
       setNivelDificuldade('iniciante');
       setPermissaoSelecionada('');
-      setIsAdminForm(false);
       setBloqueado(false);
 
     } catch (error: any) {
@@ -169,7 +189,7 @@ const UserCreate = () => {
               Acesso Negado
             </CardTitle>
             <CardDescription className="text-center">
-              Apenas administradores podem acessar esta página.
+              Apenas administradores e desenvolvedores podem acessar esta página.
             </CardDescription>
           </CardHeader>
           <CardContent className="text-center">
@@ -281,11 +301,12 @@ const UserCreate = () => {
               </div>
 
               <div className="space-y-2">
-                <Label>Tipo de Permissão</Label>
+                <Label>Tipo de Permissão *</Label>
                 <RadioGroup
                   value={permissaoSelecionada}
                   onValueChange={setPermissaoSelecionada}
                   className="space-y-2"
+                  required
                 >
                   {permissoes.map((permissao) => (
                     <div key={permissao.id} className="flex items-center space-x-2">
@@ -302,15 +323,6 @@ const UserCreate = () => {
             <div className="space-y-4 border-t pt-4">
               <h3 className="font-semibold">Status do Usuário</h3>
               
-              <div className="flex items-center space-x-2">
-                <Switch
-                  id="isAdmin"
-                  checked={isAdminForm}
-                  onCheckedChange={setIsAdminForm}
-                />
-                <Label htmlFor="isAdmin">É Administrador</Label>
-              </div>
-
               <div className="flex items-center space-x-2">
                 <Switch
                   id="bloqueado"
