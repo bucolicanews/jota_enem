@@ -8,7 +8,7 @@ import { showError } from '@/utils/toast';
 interface ProtectedRouteProps {
   children: React.ReactNode;
   requiredPermission?: 'Free' | 'Pro' | 'Admin' | 'Dev';
-  requiredFeature?: 'pro' | 'users' | 'content' | 'admin';
+  requiredFeature?: 'pro' | 'users' | 'content' | 'admin'; // Definindo os tipos literais novamente
 }
 
 export const ProtectedRoute = ({ 
@@ -34,22 +34,23 @@ export const ProtectedRoute = ({
       
       if (requiredFeature) {
         switch (requiredFeature) {
-          case 'pro':
+          case 'pro': // Se a feature requerida é 'pro'
             access = permissions.canAccessProFeatures;
             break;
-          case 'users':
+          case 'users': // Se a feature requerida é 'users' (gerenciar usuários)
             access = permissions.canManageUsers;
             break;
-          case 'content':
+          case 'content': // Se a feature requerida é 'content' (gerenciar conteúdo)
             access = permissions.canManageContent;
             break;
-          case 'admin':
+          case 'admin': // Se a feature requerida é 'admin' (acesso total de admin)
             access = permissions.canAccessAdmin;
             break;
           default:
-            access = false;
+            access = false; // Caso não seja uma feature reconhecida
         }
       } else {
+        // Lógica de permissão baseada em nível (Free, Pro, Admin, Dev)
         const permissionLevels = ['Free', 'Pro', 'Admin', 'Dev'];
         const userLevel = permissionLevels.indexOf(permissions.permissionLevel);
         const requiredLevel = permissionLevels.indexOf(requiredPermission);
