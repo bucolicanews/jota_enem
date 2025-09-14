@@ -13,7 +13,7 @@ export const checkUserPermissions = async (userId: string): Promise<UserPermissi
   try {
     const { data: profile, error } = await supabase
       .from('aluno')
-      .select('is_admin, is_dev, permissao_id, permissoes!inner(nome)')
+      .select('is_admin, is_dev, permissao_id, permissoes(nome)')
       .eq('id', userId)
       .single();
 
@@ -29,7 +29,7 @@ export const checkUserPermissions = async (userId: string): Promise<UserPermissi
       };
     }
 
-    // Acessar o primeiro elemento do array de permissões
+    // Acessar a permissão corretamente
     const permissionName = profile.permissoes && profile.permissoes.length > 0 
       ? profile.permissoes[0].nome 
       : 'Free';
