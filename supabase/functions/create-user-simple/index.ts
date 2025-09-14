@@ -38,14 +38,14 @@ serve(async (req) => {
       .eq('id', user.id)
       .single()
 
-    if (!profile?.is_admin && !profile?.is_dev) {
+    if (!profile?.is_admin) {
       return new Response(JSON.stringify({ error: 'Permissão negada' }), {
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
         status: 403,
       })
     }
 
-    const { email, password, nome, apelido, nivel_dificuldade, is_admin, is_dev, bloqueado } = await req.json()
+    const { email, password, nome, apelido, nivel_dificuldade, permissao_id, is_admin, bloqueado } = await req.json()
 
     if (!email || !password) {
       return new Response(JSON.stringify({ error: 'Email e senha são obrigatórios' }), {
@@ -84,6 +84,22 @@ serve(async (req) => {
       })
     }
 
+    // Verificar se a permissão existe (se for fornecida)
+    if (permissao_id) {
+      const { data: permissao, error: permissaoError } = await serviceClient
+        .from('permissoes')
+        .select('id')
+        .eq('id', permissao_id)
+        .single()
+
+      if (permissaoError || !permissao) {
+        return new Response(JSON.stringify({ error: 'Permissão inválida' }), {
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+          status: 400,
+        })
+      }
+    }
+
     // Criar usuário no Auth
     const { data: authData, error: authError } = await serviceClient.auth.admin.createUser({
       email,
@@ -108,8 +124,8 @@ serve(async (req) => {
         nome: nome || '',
         apelido: apelido || '',
         nivel_dificuldade: nivel_dificuldade || 'iniciante',
+        permissao_id: permissao_id || null,
         is_admin: is_admin || false,
-        is_dev: is_dev || false,
         bloqueado: bloqueado || false,
         ativo: true,
         data_criacao: new Date().toISOString()
@@ -133,7 +149,7 @@ serve(async (req) => {
       status: 200,
     })
 
-  } catch (error) {
+  } catch (error: any) {
     return new Response(JSON.stringify({ error: `Erro interno: ${error.message}` }), {
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       status: 500,

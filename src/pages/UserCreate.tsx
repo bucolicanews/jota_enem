@@ -11,22 +11,29 @@ import { showSuccess, showError } from '@/utils/toast';
 import { Loader2, ArrowLeft, ShieldAlert, Eye, EyeOff } from 'lucide-react';
 import type { User } from '@supabase/supabase-js';
 
+interface Permissao {
+  id: string;
+  nome: string;
+  descricao: string | null;
+}
+
 const UserCreate = () => {
   const navigate = useNavigate();
   const [loading, setLoading] = useState(false);
   const [user, setUser] = useState<User | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
-  const [isDev, setIsDev] = useState(false);
   const [checkingPermissions, setCheckingPermissions] = useState(true);
   const [showPassword, setShowPassword] = useState(false);
+  const [permissoes, setPermissoes] = useState<Permissao[]>([]);
+  const [loadingPermissoes, setLoadingPermissoes] = useState(true);
   
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [nome, setNome] = useState('');
   const [apelido, setApelido] = useState('');
   const [nivelDificuldade, setNivelDificuldade] = useState('iniciante');
+  const [permissaoId, setPermissaoId] = useState('');
   const [isAdminForm, setIsAdminForm] = useState(false);
-  const [isDevForm, setIsDevForm] = useState(false);
   const [bloqueado, setBloqueado] = useState(false);
 
   useEffect(() => {
@@ -47,16 +54,30 @@ const UserCreate = () => {
       if (error) {
         console.error('Erro ao verificar permissões:', error);
         setIsAdmin(false);
-        setIsDev(false);
       } else if (profile) {
         setIsAdmin(profile.is_admin || false);
-        setIsDev(profile.is_dev || false);
       }
       
       setCheckingPermissions(false);
     };
 
+    const fetchPermissoes = async () => {
+      const { data, error } = await supabase
+        .from('permissoes')
+        .select('id, nome, descricao')
+        .order('nome', { ascending: true });
+
+      if (error) {
+        console.error('Erro ao carregar permissões:', error);
+        showError('Não foi possível carregar as permissões');
+      } else {
+        setPermissoes(data || []);
+      }
+      setLoadingPermissoes(false);
+    };
+
     checkPermissions();
+    fetchPermissoes();
   }, [navigate]);
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -81,7 +102,7 @@ const UserCreate = () => {
         throw new Error('Sessão expirada. Faça login novamente.');
       }
 
-      const response = await fetch('https://yveobskzyejuaixqsgid.supabase.co/functions/v1/create-user', {
+      const response = await fetch('https://yveobskzyejuaixqsgid.supabase.co/functions/v1/create-user-simple', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -93,8 +114,8 @@ const UserCreate = () => {
           nome,
           apelido,
           nivel_dificuldade: nivelDificuldade,
+          permissao_id: permissaoId || null,
           is_admin: isAdminForm,
-          is_dev: isDevForm,
           bloqueado
         })
       });
@@ -111,8 +132,8 @@ const UserCreate = () => {
       setNome('');
       setApelido('');
       setNivelDificuldade('iniciante');
+      setPermissaoId('');
       setIsAdminForm(false);
-      setIsDevForm(false);
       setBloqueado(false);
 
     } catch (error: any) {
@@ -131,7 +152,7 @@ const UserCreate = () => {
     );
   }
 
-  if (!isAdmin && !isDev) {
+  if (!isAdmin) {
     return (
       <div className="flex items-center justify-center min-h-screen">
         <Card className="w-full max-w-md">
@@ -141,7 +162,7 @@ const UserCreate = () => {
               Acesso Negado
             </CardTitle>
             <CardDescription className="text-center">
-              Apenas administradores e desenvolvedores podem acessar esta página.
+              Apenas administradores podem acessar esta página.
             </CardDescription>
           </CardHeader>
           <CardContent className="text-center">
@@ -251,10 +272,27 @@ const UserCreate = () => {
                   </SelectContent>
                 </Select>
               </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="permissao">Permissão</Label>
+                <Select value={permissaoId} onValueChange={setPermissaoId}>
+                  <SelectTrigger id="permissao">
+                    <SelectValue placeholder="Selecione a permissão" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="">Nenhuma (Usuário Básico)</SelectItem>
+                    {permissoes.map((permissao) => (
+                      <SelectItem key={permissao.id} value={permissao.id}>
+                        {permissao.nome}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
             </div>
 
             <div className="space-y-4 border-t pt-4">
-              <h3 className="font-semibold">Permissões e Status</h3>
+              <h3 className="font-semibold">Status do Usuário</h3>
               
               <div className="flex items-center space-x-2">
                 <Switch
@@ -263,15 +301,6 @@ const UserCreate = () => {
                   onCheckedChange={setIsAdminForm}
                 />
                 <Label htmlFor="isAdmin">É Administrador</Label>
-              </div>
-
-              <div className="flex items-center space-x-2">
-                <Switch
-                  id="isDev"
-                  checked={isDevForm}
-                  onCheckedChange={setIsDevForm}
-                />
-                <Label htmlFor="isDev">É Desenvolvedor</Label>
               </div>
 
               <div className="flex items-center space-x-2">
