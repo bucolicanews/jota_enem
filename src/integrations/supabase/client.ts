@@ -2,12 +2,8 @@
 import { createClient } from '@supabase/supabase-js';
 
 const SUPABASE_URL = "https://yveobskzyejuaixqsgid.supabase.co";
-// Usando exclusivamente a variável de ambiente api_supabase
-const SUPABASE_PUBLISHABLE_KEY = import.meta.env.VITE_API_SUPABASE;
-
-if (!SUPABASE_PUBLISHABLE_KEY) {
-  console.error('Variável de ambiente VITE_API_SUPABASE não está definida');
-}
+// Usando a nova credencial fornecida
+const SUPABASE_PUBLISHABLE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inl2ZW9ic2t6eWVqdWFpeHFzZ2lkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTc4NTEwNDUsImV4cCI6MjA3MzQyNzA0NX0.nsK3IYWDF_SEKHArP34wLgxtGBTBnBnOAyqsb-EX9ic";
 
 // Import the supabase client like this:
 // import { supabase } from "@/integrations/supabase/client";
