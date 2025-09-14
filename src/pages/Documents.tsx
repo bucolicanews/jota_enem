@@ -8,7 +8,7 @@ import { Label } from '@/components/ui/label';
 import { showSuccess, showError } from '@/utils/toast';
 import { Loader2, Upload, Download, Trash2 } from 'lucide-react';
 import type { User } from '@supabase/supabase-js';
-import { requireProAccess } from '@/utils/permissionCheck';
+import { requireAdmin } from '@/utils/permissions';
 
 const Documents = () => {
   const navigate = useNavigate();

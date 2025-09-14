@@ -11,7 +11,7 @@ import { showSuccess, showError } from '@/utils/toast';
 import { Loader2, Pencil, User as UserIcon, Ban, CheckCircle2 } from 'lucide-react';
 import type { User as SupabaseUser } from '@supabase/supabase-js';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
-import { requireAdmin } from '@/utils/permissionCheck';
+import { requireAdmin } from '@/utils/permissions';
 
 const AdminProfiles = () => {
   const navigate = useNavigate();

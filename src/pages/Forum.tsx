@@ -12,7 +12,7 @@ import { EditTopicDialog } from '@/components/EditTopicDialog';
 import { ResizablePanel, ResizablePanelGroup, ResizableHandle } from '@/components/ui/resizable';
 import { showSuccess, showError } from '@/utils/toast';
 import { cn } from '@/lib/utils';
-import type { User } from '@supabase/supabase-js';
+import { requireAdmin } from '@/utils/permissions';
 
 interface Profile {
   id: string;

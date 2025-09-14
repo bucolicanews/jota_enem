@@ -11,7 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { showSuccess, showError } from '@/utils/toast';
 import { Loader2, PlusCircle, Pencil, Trash2 } from 'lucide-react';
 import type { User } from '@supabase/supabase-js';
-import { requireAdmin } from '@/utils/permissionCheck';
+import { requireAdmin } from '@/utils/permissions';
 
 const AdminNews = () => {
   const navigate = useNavigate();

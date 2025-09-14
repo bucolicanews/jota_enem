@@ -4,17 +4,21 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Link } from 'react-router-dom';
 import { FileText, Target, BarChart3, User as UserIcon, BookCopy, KeyRound, MessageSquare, MessageCircle, Newspaper, ShieldCheck, Building2, UserPlus } from 'lucide-react';
 import type { User } from '@supabase/supabase-js';
-import { checkUserPermissions } from '@/utils/permissionCheck';
+import { checkUserPermissions, UserPermissions } from '@/utils/permissions';
 
 const Dashboard = () => {
   const [user, setUser] = useState<User | null>(null);
-  const [userPermissions, setUserPermissions] = useState<any>(null);
+  // Tipagem corrigida para userPermissions
+  const [userPermissions, setUserPermissions] = useState<UserPermissions | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     const getUserAndPermissions = async () => {
       const { data: { user } } = await supabase.auth.getUser();
-      if (!user) return;
+      if (!user) {
+        setLoading(false);
+        return;
+      }
       
       setUser(user);
 
@@ -97,9 +101,7 @@ const Dashboard = () => {
         </Link>
 
         {/* Cards PRO - Apenas para Pro, Admin e Dev */}
-        {(userPermissions?.permissionLevel === 'Pro' || 
-          userPermissions?.permissionLevel === 'Admin' || 
-          userPermissions?.permissionLevel === 'Dev') && (
+        {userPermissions?.isPro && (
           <>
             {/* Card Simulados */}
             <Link to="/simulados" className="transform hover:-translate-y-1 transition-transform duration-300">
@@ -179,8 +181,7 @@ const Dashboard = () => {
         )}
 
         {/* Cards ADMIN - Apenas para Admin e Dev */}
-        {(userPermissions?.permissionLevel === 'Admin' || 
-          userPermissions?.permissionLevel === 'Dev') && (
+        {userPermissions?.isAdmin && (
           <>
             {/* Card Cadastro de Usuário */}
             <Link to="/user-create" className="transform hover:-translate-y-1 transition-transform duration-300">
@@ -245,7 +246,7 @@ const Dashboard = () => {
         )}
 
         {/* Cards DEV - Apenas para Dev */}
-        {userPermissions?.permissionLevel === 'Dev' && (
+        {userPermissions?.isDev && (
           <>
             {/* Card Admin Permissões */}
             <Link to="/admin/permissoes" className="transform hover:-translate-y-1 transition-transform duration-300">

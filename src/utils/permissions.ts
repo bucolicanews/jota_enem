@@ -1,3 +1,4 @@
+// Importa o cliente Supabase para interagir com o banco de dados.
 import { supabase } from '@/integrations/supabase/client';
 
 export interface Permissao {
@@ -8,24 +9,52 @@ export interface Permissao {
   updated_at: string;
 }
 
+export interface UserPermissions {
+  name: string;
+  isAdmin: boolean;
+  isDev: boolean;
+  isPro: boolean;
+}
+
+/**
+ * Busca o nome da permissão de um usuário específico, fazendo duas consultas.
+ * A primeira para o ID da permissão e a segunda para o nome.
+ *
+ * @param userId O ID do usuário.
+ * @returns O nome da permissão ou 'Usuário' em caso de erro.
+ */
 export const getPermissaoUsuario = async (userId: string): Promise<string> => {
   try {
-    const { data, error } = await supabase
+    // Passo 1: Buscar o permissao_id do usuário
+    const { data: clienteData, error: clienteError } = await supabase
       .from('cliente')
-      .select(`
-        permissao_id,
-        permissoes:nome
-      `)
+      .select('permissao_id')
       .eq('id', userId)
       .single();
 
-    if (error) {
-      console.error('Erro ao buscar permissão:', error);
+    if (clienteError || !clienteData) {
+      console.error('Erro ao buscar o ID da permissão do usuário:', clienteError);
       return 'Usuário';
     }
 
-    // @ts-ignore - permissoes vem como array do join
-    return data.permissoes?.[0]?.nome || 'Usuário';
+    const permissaoId = clienteData.permissao_id;
+
+    // Passo 2: Buscar o nome da permissão usando o ID encontrado
+    const { data: permissaoData, error: permissaoError } = await supabase
+      .from('permissoes')
+      .select('nome')
+      .eq('id', permissaoId)
+      .single();
+
+    if (permissaoError || !permissaoData) {
+      console.error('Erro ao buscar o nome da permissão:', permissaoError);
+      return 'Usuário';
+    }
+
+    // Adicionado log para depurar o nome da permissão retornado
+    console.log('Nome da permissão retornado:', permissaoData.nome);
+
+    return permissaoData.nome;
   } catch (error) {
     console.error('Erro ao carregar permissão:', error);
     return 'Usuário';
@@ -67,4 +96,37 @@ export const atualizarPermissaoUsuario = async (userId: string, permissaoId: str
     console.error('Erro ao atualizar permissão:', error);
     throw error;
   }
+};
+
+export const checkUserPermissions = async (userId: string): Promise<UserPermissions> => {
+  const permissionName = await getPermissaoUsuario(userId);
+
+  const isDev = permissionName === 'Dev';
+  const isAdmin = permissionName === 'Admin' || isDev;
+  const isPro = permissionName === 'Pro' || isAdmin;
+
+  // Adicionado log para depurar as flags de permissão
+  console.log('Permissões do usuário:', { name: permissionName, isAdmin, isDev, isPro });
+
+  return {
+    name: permissionName,
+    isAdmin,
+    isDev,
+    isPro,
+  };
+};
+
+export const requireAdmin = async (userId: string): Promise<boolean> => {
+  const permissions = await checkUserPermissions(userId);
+  return permissions.isAdmin;
+};
+
+export const requireContentManager = async (userId: string): Promise<boolean> => {
+  const permissions = await checkUserPermissions(userId);
+  return permissions.isPro;
+};
+
+export const requireProAccess = async (userId: string): Promise<boolean> => {
+  const permissions = await checkUserPermissions(userId);
+  return permissions.isPro;
 };

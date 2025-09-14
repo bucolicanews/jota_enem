@@ -1,18 +1,18 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
-import { checkUserPermissions } from '@/utils/permissionCheck';
+import { checkUserPermissions, UserPermissions } from '@/utils/permissions';
 import { Loader2 } from 'lucide-react';
 import { showError } from '@/utils/toast';
 
 interface ProtectedRouteProps {
   children: React.ReactNode;
   requiredPermission?: 'Free' | 'Pro' | 'Admin' | 'Dev';
-  requiredFeature?: 'pro' | 'admin' | 'content' | 'users';
+  requiredFeature?: 'pro' | 'admin' | 'content' | 'users' | 'dev';
 }
 
-export const ProtectedRoute = ({ 
-  children, 
+export const ProtectedRoute = ({
+  children,
   requiredPermission = 'Free',
   requiredFeature 
 }: ProtectedRouteProps) => {
@@ -30,28 +30,34 @@ export const ProtectedRoute = ({
 
       const permissions = await checkUserPermissions(user.id);
       
+      // LOG DE VERIFICAÇÃO DE PERMISSÕES
+      console.log('Permissões do usuário:', permissions);
+
       let access = false;
       
       if (requiredFeature) {
         switch (requiredFeature) {
           case 'pro':
-            access = permissions.canAccessProFeatures;
+            access = permissions.isPro;
             break;
           case 'admin':
-            access = permissions.canAccessAdmin;
+            access = permissions.isAdmin;
             break;
           case 'content':
-            access = permissions.canManageContent;
+            access = permissions.isAdmin;
             break;
           case 'users':
-            access = permissions.canManageUsers;
+            access = permissions.isAdmin;
+            break;
+          case 'dev':
+            access = permissions.isDev;
             break;
           default:
             access = false;
         }
       } else {
         const permissionLevels = ['Free', 'Pro', 'Admin', 'Dev'];
-        const userLevel = permissionLevels.indexOf(permissions.permissionLevel);
+        const userLevel = permissionLevels.indexOf(permissions.name);
         const requiredLevel = permissionLevels.indexOf(requiredPermission);
         
         access = userLevel >= requiredLevel;
