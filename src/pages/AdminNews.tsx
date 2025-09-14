@@ -11,28 +11,48 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { showSuccess, showError } from '@/utils/toast';
 import { Loader2, PlusCircle, Pencil, Trash2 } from 'lucide-react';
 import type { User } from '@supabase/supabase-js';
-import { requireAdmin } from '@/utils/permissionCheck';
+
+interface NewsItem {
+  id: string;
+  title: string;
+  link: string;
+  pub_date: string;
+  description: string;
+  thumbnail_url?: string;
+  source: string;
+  type: 'news' | 'video';
+}
 
 const AdminNews = () => {
   const navigate = useNavigate();
   const [user, setUser] = useState<User | null>(null);
-  const [hasAdminAccess, setHasAdminAccess] = useState(false);
-  const [newsItems, setNewsItems] = useState<any[]>([]);
+  const [isAdmin, setIsAdmin] = useState(false);
+  const [newsItems, setNewsItems] = useState<NewsItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const [editMode, setEditMode] = useState(false);
+  const [currentNewsItem, setCurrentNewsItem] = useState<NewsItem | null>(null);
+  const [title, setTitle] = useState('');
+  const [link, setLink] = useState('');
+  const [pubDate, setPubDate] = useState('');
+  const [description, setDescription] = useState('');
+  const [thumbnailUrl, setThumbnailUrl] = useState('');
+  const [source, setSource] = useState('');
+  const [type, setType] = useState<'news' | 'video'>('news');
 
   const fetchNewsItems = useCallback(async () => {
     setLoading(true);
     const { data, error } = await supabase
       .from('news_items')
       .select('*')
-      .order('created_at', { ascending: false });
+      .order('pub_date', { ascending: false });
 
     if (error) {
-      showError('Erro ao carregar notícias.');
-      console.error('Error fetching news:', error);
+      showError('Erro ao carregar itens de notícias.');
+      console.error('Error fetching news items:', error);
     } else {
-      setNewsItems(data || []);
+      setNewsItems(data as NewsItem[]);
     }
     setLoading(false);
   }, []);
@@ -46,25 +66,224 @@ const AdminNews = () => {
       }
       setUser(user);
 
-      const hasAccess = await requireAdmin(user.id);
-      if (!hasAccess) {
+      const { data: profile, error } = await supabase
+        .from('cliente')
+        .select('is_admin')
+        .eq('id', user.id)
+        .single();
+
+      if (error || !profile?.is_admin) {
         showError('Acesso negado. Você não tem permissões de administrador.');
         navigate('/dashboard');
         return;
       }
-      
-      setHasAdminAccess(true);
+      setIsAdmin(true);
       fetchNewsItems();
     };
     checkAdmin();
   }, [navigate, fetchNewsItems]);
 
-  if (!hasAdminAccess) {
+  const resetForm = () => {
+    setTitle('');
+    setLink('');
+    setPubDate('');
+    setDescription('');
+    setThumbnailUrl('');
+    setSource('');
+    setType('news');
+    setEditMode(false);
+    setCurrentNewsItem(null);
+  };
+
+  const handleEditClick = (item: NewsItem) => {
+    setEditMode(true);
+    setCurrentNewsItem(item);
+    setTitle(item.title);
+    setLink(item.link);
+    setPubDate(new Date(item.pub_date).toISOString().substring(0, 16)); // Format for datetime-local input
+    setDescription(item.description || '');
+    setThumbnailUrl(item.thumbnail_url || '');
+    setSource(item.source);
+    setType(item.type);
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!user || !isAdmin) {
+      showError('Acesso negado.');
+      return;
+    }
+    if (!title || !link || !pubDate || !source || !type) {
+      showError('Por favor, preencha todos os campos obrigatórios.');
+      return;
+    }
+
+    setIsSubmitting(true);
+    const itemData = {
+      title,
+      link,
+      pub_date: new Date(pubDate).toISOString(),
+      description,
+      thumbnail_url: thumbnailUrl || null,
+      source,
+      type,
+    };
+
+    let error = null;
+    if (editMode && currentNewsItem) {
+      const { error: updateError } = await supabase
+        .from('news_items')
+        .update(itemData)
+        .eq('id', currentNewsItem.id);
+      error = updateError;
+    } else {
+      const { error: insertError } = await supabase
+        .from('news_items')
+        .insert(itemData);
+      error = insertError;
+    }
+
+    if (error) {
+      showError(`Erro ao ${editMode ? 'atualizar' : 'adicionar'} item: ${error.message}`);
+      console.error('Submit error:', error);
+    } else {
+      showSuccess(`Item ${editMode ? 'atualizado' : 'adicionado'} com sucesso!`);
+      resetForm();
+      fetchNewsItems();
+    }
+    setIsSubmitting(false);
+  };
+
+  const handleDelete = async (id: string) => {
+    if (!user || !isAdmin) {
+      showError('Acesso negado.');
+      return;
+    }
+    if (!window.confirm('Tem certeza que deseja deletar este item?')) return;
+
+    const { error } = await supabase
+      .from('news_items')
+      .delete()
+      .eq('id', id);
+
+    if (error) {
+      showError(`Erro ao deletar item: ${error.message}`);
+      console.error('Delete error:', error);
+    } else {
+      showSuccess('Item deletado com sucesso!');
+      fetchNewsItems();
+    }
+  };
+
+  if (!isAdmin) {
     return <div>Verificando permissões...</div>;
   }
 
   return (
-    <div>Admin News Content</div>
+    <main className="space-y-8">
+      <Card>
+        <CardHeader>
+          <CardTitle>{editMode ? 'Editar Item de Notícia/Vídeo' : 'Adicionar Novo Item de Notícia/Vídeo'}</CardTitle>
+          <CardDescription>Gerencie o conteúdo que aparece na página de Notícias.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="title">Título</Label>
+                <Input id="title" value={title} onChange={(e) => setTitle(e.target.value)} required />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="link">Link (URL)</Label>
+                <Input id="link" type="url" value={link} onChange={(e) => setLink(e.target.value)} required />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="pubDate">Data de Publicação</Label>
+                <Input id="pubDate" type="datetime-local" value={pubDate} onChange={(e) => setPubDate(e.target.value)} required />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="source">Fonte</Label>
+                <Input id="source" value={source} onChange={(e) => setSource(e.target.value)} placeholder="Ex: G1, YouTube, Descomplica" required />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="type">Tipo</Label>
+                <Select value={type} onValueChange={(value: 'news' | 'video') => setType(value)} required>
+                  <SelectTrigger id="type"><SelectValue placeholder="Selecione o tipo" /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="news">Notícia</SelectItem>
+                    <SelectItem value="video">Vídeo</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="thumbnailUrl">URL da Miniatura (apenas para vídeos)</Label>
+                <Input id="thumbnailUrl" type="url" value={thumbnailUrl} onChange={(e) => setThumbnailUrl(e.target.value)} placeholder="Opcional" />
+              </div>
+              <div className="space-y-2 md:col-span-2">
+                <Label htmlFor="description">Descrição</Label>
+                <Textarea id="description" value={description} onChange={(e) => setDescription(e.target.value)} rows={3} placeholder="Opcional" />
+              </div>
+            </div>
+            <div className="flex gap-2">
+              <Button type="submit" disabled={isSubmitting}>
+                {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                {editMode ? 'Salvar Alterações' : 'Adicionar Item'}
+              </Button>
+              {editMode && (
+                <Button type="button" variant="outline" onClick={resetForm} disabled={isSubmitting}>
+                  Cancelar Edição
+                </Button>
+              )}
+            </div>
+          </form>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Itens de Notícias Cadastrados</CardTitle>
+        </CardHeader>
+        <CardContent>
+          {loading ? (
+            <div className="flex justify-center items-center py-8">
+              <Loader2 className="h-8 w-8 animate-spin text-gray-500" />
+            </div>
+          ) : newsItems.length > 0 ? (
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Título</TableHead>
+                  <TableHead>Fonte</TableHead>
+                  <TableHead>Tipo</TableHead>
+                  <TableHead>Data</TableHead>
+                  <TableHead className="text-right">Ações</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {newsItems.map((item) => (
+                  <TableRow key={item.id}>
+                    <TableCell className="font-medium">{item.title}</TableCell>
+                    <TableCell>{item.source}</TableCell>
+                    <TableCell>{item.type === 'news' ? 'Notícia' : 'Vídeo'}</TableCell>
+                    <TableCell>{new Date(item.pub_date).toLocaleDateString('pt-BR')}</TableCell>
+                    <TableCell className="text-right space-x-1">
+                      <Button variant="ghost" size="icon" onClick={() => handleEditClick(item)}>
+                        <Pencil className="h-4 w-4 text-blue-500" />
+                      </Button>
+                      <Button variant="ghost" size="icon" onClick={() => handleDelete(item.id)}>
+                        <Trash2 className="h-4 w-4 text-red-500" />
+                      </Button>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          ) : (
+            <p className="text-center text-gray-500 py-8">Nenhum item de notícia cadastrado.</p>
+          )}
+        </CardContent>
+      </Card>
+    </main>
   );
 };
 

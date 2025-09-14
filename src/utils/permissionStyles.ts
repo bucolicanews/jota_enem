@@ -16,15 +16,6 @@ export const getPermissionStyle = (permissionName: string): PermissionStyle => {
         borderColor: 'border-amber-300',
         iconColor: 'text-amber-600'
       };
-       
-    case 'admin':
-      return {
-        color: 'text-purple-900',
-        bgColor: 'bg-purple-100',
-        borderColor: 'border-purple-300',
-        iconColor: 'text-purple-600'
-      };
-    
     
     case 'pro':
       return {
@@ -33,8 +24,32 @@ export const getPermissionStyle = (permissionName: string): PermissionStyle => {
         borderColor: 'border-indigo-300',
         iconColor: 'text-indigo-600'
       };
-   
-    case 'frre':
+    
+    case 'admin':
+      return {
+        color: 'text-purple-900',
+        bgColor: 'bg-purple-100',
+        borderColor: 'border-purple-300',
+        iconColor: 'text-purple-600'
+      };
+    
+    case 'moderador':
+      return {
+        color: 'text-blue-900',
+        bgColor: 'bg-blue-100',
+        borderColor: 'border-blue-300',
+        iconColor: 'text-blue-600'
+      };
+    
+    case 'empresa':
+      return {
+        color: 'text-green-900',
+        bgColor: 'bg-green-100',
+        borderColor: 'border-green-300',
+        iconColor: 'text-green-600'
+      };
+    
+    case 'usuario':
     default:
       return {
         color: 'text-gray-900',
