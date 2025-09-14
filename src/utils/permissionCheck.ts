@@ -27,8 +27,8 @@ export const checkUserPermissions = async (userId: string): Promise<UserPermissi
     if (error) {
       console.error('Erro ao verificar permissões:', error);
       return {
-        isAdmin: false,
-        isDev: false,
+        isAdmin: 'Admin',
+        isDev: 'Dev',
         permissionLevel: 'Free',
         canAccessAdmin: false,
         canManageContent: false,
