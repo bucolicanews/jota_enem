@@ -46,7 +46,6 @@ const UserCreate = () => {
 
       if (error) {
         console.error('Erro ao verificar permissões:', error);
-        // Não redireciona automaticamente, apenas mostra o estado de acesso negado
         setIsAdmin(false);
         setIsDev(false);
       } else if (profile) {
@@ -83,6 +82,10 @@ const UserCreate = () => {
       });
 
       if (authError) {
+        // Tratamento específico para limite de cadastro
+        if (authError.message.includes('50 seconds') || authError.message.includes('rate limit')) {
+          throw new Error('Por motivos de segurança, aguarde 50 segundos antes de criar outro usuário.');
+        }
         throw new Error(authError.message);
       }
 
