@@ -48,7 +48,7 @@ const AdminPermissoes = () => {
 
       const hasAccess = await requireAdmin(user.id);
       if (!hasAccess) {
-        showError('Acesso negado. Apenas administradores e desenvolvedores podem gerenciar permissões.');
+        showError('Acesso negado. Apenas administradores podem gerenciar permissões.');
         navigate('/dashboard');
         return;
       }
