@@ -18,7 +18,7 @@ export const checkUserPermissions = async (userId: string): Promise<UserPermissi
         is_admin,
         is_dev,
         permissao_id,
-        permissoes:nome
+        permissoes!inner(nome)
       `)
       .eq('id', userId)
       .single();
@@ -36,7 +36,7 @@ export const checkUserPermissions = async (userId: string): Promise<UserPermissi
       };
     }
 
-    // @ts-ignore - permissoes vem como array do join
+    // Corrigir acesso ao nome da permissão - o join retorna um array
     const permissionName = profile.permissoes?.[0]?.nome || 'Free';
     
     const isAdmin = profile.is_admin || false;
