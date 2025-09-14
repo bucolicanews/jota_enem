@@ -24,7 +24,7 @@ const Login = () => {
       password,
     });
     if (error) {
-      showError(error.message);
+      showError('Erro ao criar conta: ' + (error.message.includes('already registered') ? 'Email já cadastrado' : 'Verifique os dados e tente novamente'));
     } else {
       showSuccess('Cadastro realizado! Verifique seu e-mail para confirmação.');
     }
@@ -39,7 +39,13 @@ const Login = () => {
       password,
     });
     if (error) {
-      showError(error.message);
+      if (error.message.includes('Invalid login credentials')) {
+        showError('Email ou senha incorretos');
+      } else if (error.message.includes('Email not confirmed')) {
+        showError('Email não confirmado. Verifique sua caixa de entrada.');
+      } else {
+        showError('Erro ao fazer login: ' + error.message);
+      }
     } else {
       navigate('/dashboard');
     }
@@ -56,7 +62,7 @@ const Login = () => {
       redirectTo: `${window.location.origin}/update-password`,
     });
     if (error) {
-      showError(error.message);
+      showError('Erro ao enviar email de recuperação: ' + error.message);
     } else {
       showSuccess('Link para redefinição de senha enviado para o seu e-mail.');
     }
