@@ -17,16 +17,10 @@ const UpdatePassword = () => {
     e.preventDefault();
     setLoading(true);
 
-    if (password.length < 6) {
-      showError('A senha deve ter pelo menos 6 caracteres');
-      setLoading(false);
-      return;
-    }
-
     const { error } = await supabase.auth.updateUser({ password });
 
     if (error) {
-      showError('Não foi possível atualizar sua senha: ' + (error.message.includes('password') ? 'Senha muito fraca' : error.message));
+      showError(error.message || 'Não foi possível atualizar sua senha.');
       console.error('Password update error:', error);
     } else {
       showSuccess('Senha atualizada com sucesso! Redirecionando para o login...');
@@ -47,7 +41,7 @@ const UpdatePassword = () => {
         <CardContent>
           <form onSubmit={handleSubmit} className="space-y-6">
             <div className="space-y-2">
-              <Label htmlFor="new-password">Nova Senha (mínimo 6 caracteres)</Label>
+              <Label htmlFor="new-password">Nova Senha</Label>
               <PasswordInput
                 id="new-password"
                 value={password}
