@@ -9,6 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { showSuccess, showError } from '@/utils/toast';
 import { Loader2, PlusCircle, Trash2, TestTube } from 'lucide-react';
 import type { User } from '@supabase/supabase-js';
+import { requirePermission } from '@/utils/permissionCheck'; // Updated import
 
 interface LanguageModel {
   id: string;
@@ -28,6 +29,7 @@ const LanguageModels = () => {
   const [loading, setLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [testingModelId, setTestingModelId] = useState<string | null>(null);
+  const [hasAccess, setHasAccess] = useState(false); // New state for access control
 
   const [provider, setProvider] = useState('');
   const [apiKey, setApiKey] = useState('');
@@ -35,16 +37,24 @@ const LanguageModels = () => {
   const [modelVariant, setModelVariant] = useState('');
 
   useEffect(() => {
-    const getUser = async () => {
+    const getUserAndCheckPermissions = async () => {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) {
         navigate('/login');
         return;
       }
       setUser(user);
+
+      const canAccess = await requirePermission(user.id, 'canAccessLanguageModels');
+      if (!canAccess) {
+        showError('Acesso negado. Você não tem permissão para acessar esta página.');
+        navigate('/dashboard');
+        return;
+      }
+      setHasAccess(true);
       fetchModels(user.id);
     };
-    getUser();
+    getUserAndCheckPermissions();
   }, [navigate]);
 
   const fetchModels = useCallback(async (userId: string) => {
@@ -129,6 +139,14 @@ const LanguageModels = () => {
     'Google Gemini': ['gemini-1.5-pro-latest', 'gemini-1.5-flash-latest', 'gemini-1.0-pro'],
     Anthropic: ['claude-3.5-sonnet-20240620', 'claude-3-opus-20240229', 'claude-3-sonnet-20240229', 'claude-3-haiku-20240307'],
   };
+
+  if (!hasAccess) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <Loader2 className="h-8 w-8 animate-spin" />
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">

@@ -13,6 +13,7 @@ import { ResizablePanel, ResizablePanelGroup, ResizableHandle } from '@/componen
 import { showSuccess, showError } from '@/utils/toast';
 import { cn } from '@/lib/utils';
 import type { User } from '@supabase/supabase-js';
+import { requirePermission } from '@/utils/permissionCheck'; // Updated import
 
 interface Profile {
   id: string;
@@ -53,6 +54,7 @@ const Forum = () => {
   const [loadingTopicDetail, setLoadingTopicDetail] = useState(false);
   const [newComment, setNewComment] = useState('');
   const [isEditing, setIsEditing] = useState(false);
+  const [hasAccess, setHasAccess] = useState(false); // New state for access control
 
   const getInitials = (name: string | null | undefined) => {
     if (!name) return '..';
@@ -175,29 +177,40 @@ const Forum = () => {
   }, [navigate]);
 
   useEffect(() => {
-    const getUser = async () => {
+    const getUserAndCheckPermissions = async () => {
       const { data: { user } } = await supabase.auth.getUser();
-      if (!user) navigate('/login');
-      else setUser(user);
+      if (!user) {
+        navigate('/login');
+        return;
+      }
+      setUser(user);
+
+      const canAccess = await requirePermission(user.id, 'canAccessForum');
+      if (!canAccess) {
+        showError('Acesso negado. Você não tem permissão para acessar o fórum.');
+        navigate('/dashboard');
+        return;
+      }
+      setHasAccess(true);
     };
-    getUser();
+    getUserAndCheckPermissions();
   }, [navigate]);
 
   useEffect(() => {
-    if (user) {
+    if (user && hasAccess) { // Only fetch topics if user has access
       const delayDebounceFn = setTimeout(() => fetchTopics(), 300);
       return () => clearTimeout(delayDebounceFn);
     }
-  }, [searchTerm, user, fetchTopics]);
+  }, [searchTerm, user, hasAccess, fetchTopics]);
 
   useEffect(() => {
-    if (topicId) {
+    if (topicId && hasAccess) { // Only fetch topic detail if user has access
       fetchTopicDetail(topicId);
-    } else {
+    } else if (hasAccess) {
       setSelectedTopic(null);
       setComments([]);
     }
-  }, [topicId, fetchTopicDetail]);
+  }, [topicId, hasAccess, fetchTopicDetail]);
 
   const handleSelectTopic = (id: string) => {
     navigate(`/forum/${id}`);
@@ -241,6 +254,14 @@ const Forum = () => {
       }
     }
   };
+
+  if (!hasAccess) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <Loader2 className="h-8 w-8 animate-spin" />
+      </div>
+    );
+  }
 
   return (
     <>

@@ -8,6 +8,7 @@ import { Label } from '@/components/ui/label';
 import { showSuccess, showError } from '@/utils/toast';
 import { Loader2, Upload, Download, Trash2 } from 'lucide-react';
 import type { User } from '@supabase/supabase-js';
+import { requirePermission } from '@/utils/permissionCheck'; // Updated import
 
 interface Document {
   id: string;
@@ -26,18 +27,27 @@ const Documents = () => {
   const [loading, setLoading] = useState(true);
   const [uploading, setUploading] = useState(false);
   const [uploadSuccess, setUploadSuccess] = useState(false);
+  const [hasAccess, setHasAccess] = useState(false); // New state for access control
 
   useEffect(() => {
-    const getUser = async () => {
+    const getUserAndCheckPermissions = async () => {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) {
         navigate('/login');
         return;
       }
       setUser(user);
+
+      const canAccess = await requirePermission(user.id, 'canAccessDocuments');
+      if (!canAccess) {
+        showError('Acesso negado. Você não tem permissão para acessar esta página.');
+        navigate('/dashboard');
+        return;
+      }
+      setHasAccess(true);
       fetchDocuments(user.id);
     };
-    getUser();
+    getUserAndCheckPermissions();
   }, [navigate]);
 
   const fetchDocuments = useCallback(async (userId: string) => {
@@ -155,6 +165,14 @@ const Documents = () => {
       setDocuments(documents.filter(d => d.id !== doc.id));
     }
   };
+
+  if (!hasAccess) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <Loader2 className="h-8 w-8 animate-spin" />
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">

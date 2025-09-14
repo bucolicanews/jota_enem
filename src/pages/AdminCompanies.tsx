@@ -11,12 +11,12 @@ import { showSuccess, showError } from '@/utils/toast';
 import { Loader2, PlusCircle, Pencil, Trash2 } from 'lucide-react';
 import type { User as SupabaseUser } from '@supabase/supabase-js';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
-import { requireAdmin } from '@/utils/permissionCheck';
+import { requirePermission } from '@/utils/permissionCheck'; // Updated import
 
 const AdminCompanies = () => {
   const navigate = useNavigate();
   const [user, setUser] = useState<SupabaseUser | null>(null);
-  const [hasAdminAccess, setHasAdminAccess] = useState(false);
+  const [hasAccess, setHasAccess] = useState(false); // Changed from hasAdminAccess
   const [companies, setCompanies] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -38,7 +38,7 @@ const AdminCompanies = () => {
   }, []);
 
   useEffect(() => {
-    const checkAdmin = async () => {
+    const checkPermissions = async () => {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) {
         navigate('/login');
@@ -46,21 +46,25 @@ const AdminCompanies = () => {
       }
       setUser(user);
 
-      const hasAccess = await requireAdmin(user.id);
-      if (!hasAccess) {
-        showError('Acesso negado. Você não tem permissões de administrador.');
+      const canAccess = await requirePermission(user.id, 'canAccessAdminCompanies'); // Using granular permission
+      if (!canAccess) {
+        showError('Acesso negado. Você não tem permissões para gerenciar empresas.');
         navigate('/dashboard');
         return;
       }
       
-      setHasAdminAccess(true);
+      setHasAccess(true);
       fetchCompanies();
     };
-    checkAdmin();
+    checkPermissions();
   }, [navigate, fetchCompanies]);
 
-  if (!hasAdminAccess) {
-    return <div>Verificando permissões...</div>;
+  if (!hasAccess) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <Loader2 className="h-8 w-8 animate-spin" />
+      </div>
+    );
   }
 
   return (

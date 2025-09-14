@@ -1,15 +1,62 @@
 import { supabase } from '@/integrations/supabase/client';
 
 export interface UserPermissions {
-  isAdmin: boolean;
-  isDev: boolean;
-  permissionLevel: string;
-  canAccessAdmin: boolean;
-  canManageContent: boolean;
-  canManageUsers: boolean;
+  isAuthenticated: boolean;
+  permissionLevel: string; // 'Free', 'Pro', 'Admin', 'Dev'
+
+  // Page access flags
+  canAccessDashboard: boolean;
+  canAccessProfile: boolean;
+  canAccessDocuments: boolean;
+  canAccessLanguageModels: boolean;
+  canAccessChat: boolean;
+  canAccessForum: boolean;
+  canAccessNews: boolean;
+  canAccessSimulados: boolean;
+  canAccessQuestoes: boolean;
+
+  // Admin/Dev specific page access
+  canAccessAdminNews: boolean;
+  canAccessAdminProfiles: boolean;
+  canAccessAdminCompanies: boolean;
+  canAccessAdminPermissoes: boolean;
+  canAccessUserCreate: boolean;
+
+  // Action permissions (e.g., for UserCreate page)
+  canCreateDevUsers: boolean;
+  canCreateAdminUsers: boolean;
+  canCreateProUsers: boolean;
+  canCreateFreeUsers: boolean;
 }
 
-export const checkUserPermissions = async (userId: string): Promise<UserPermissions> => {
+export const checkUserPermissions = async (userId: string | undefined): Promise<UserPermissions> => {
+  const defaultPermissions: UserPermissions = {
+    isAuthenticated: false,
+    permissionLevel: 'Free',
+    canAccessDashboard: false,
+    canAccessProfile: false,
+    canAccessDocuments: false,
+    canAccessLanguageModels: false,
+    canAccessChat: false,
+    canAccessForum: false,
+    canAccessNews: false,
+    canAccessSimulados: false,
+    canAccessQuestoes: false,
+    canAccessAdminNews: false,
+    canAccessAdminProfiles: false,
+    canAccessAdminCompanies: false,
+    canAccessAdminPermissoes: false,
+    canAccessUserCreate: false,
+    canCreateDevUsers: false,
+    canCreateAdminUsers: false,
+    canCreateProUsers: false,
+    canCreateFreeUsers: false,
+  };
+
+  if (!userId) {
+    return defaultPermissions;
+  }
+
   try {
     const { data: profile, error } = await supabase
       .from('cliente')
@@ -17,61 +64,84 @@ export const checkUserPermissions = async (userId: string): Promise<UserPermissi
         is_admin,
         is_dev,
         permissao_id,
-        permissoes:nome
+        permissoes(nome)
       `)
       .eq('id', userId)
       .single();
 
-    if (error) {
-      console.error('Erro ao verificar permissões:', error);
-      return {
-        isAdmin: false,
-        isDev: false,
-        permissionLevel: 'Free',
-        canAccessAdmin: false,
-        canManageContent: false,
-        canManageUsers: false
-      };
+    if (error || !profile) {
+      console.error('Erro ao verificar permissões ou perfil não encontrado:', error);
+      return { ...defaultPermissions, isAuthenticated: true }; // User is authenticated but no profile/permissions found
     }
 
-    // @ts-ignore - permissoes vem como array do join
-    const permissionName = profile.permissoes?.[0]?.nome || 'Free';
+    const permissionName = profile.permissoes?.nome || 'Free';
     
-    const isAdmin = profile.is_admin || false;
-    const isDev = profile.is_dev || false;
-
-    // Definir permissões baseadas no nível
-    const canAccessAdmin = isAdmin || isDev || permissionName === 'Admin' || permissionName === 'Dev';
-    const canManageContent = canAccessAdmin || permissionName === 'Pro';
-    const canManageUsers = isAdmin || isDev;
-
-    return {
-      isAdmin,
-      isDev,
+    const permissions: UserPermissions = {
+      ...defaultPermissions,
+      isAuthenticated: true,
       permissionLevel: permissionName,
-      canAccessAdmin,
-      canManageContent,
-      canManageUsers
     };
+
+    // Base permissions for all authenticated users (even 'Free' has some access)
+    permissions.canAccessDashboard = true; // All authenticated users can see the dashboard layout
+    permissions.canAccessProfile = true;
+    permissions.canAccessForum = true;
+    permissions.canAccessSimulados = true; // Free users can access simulados
+
+    switch (permissionName) {
+      case 'Dev':
+        permissions.canAccessDocuments = true;
+        permissions.canAccessLanguageModels = true;
+        permissions.canAccessChat = true;
+        permissions.canAccessNews = true;
+        permissions.canAccessQuestoes = true; 
+        permissions.canAccessAdminNews = true;
+        permissions.canAccessAdminProfiles = true;
+        permissions.canAccessAdminCompanies = true;
+        permissions.canAccessAdminPermissoes = true;
+        permissions.canAccessUserCreate = true;
+        permissions.canCreateDevUsers = true;
+        permissions.canCreateAdminUsers = true;
+        permissions.canCreateProUsers = true;
+        permissions.canCreateFreeUsers = true;
+        break;
+      case 'Admin':
+        permissions.canAccessDocuments = true;
+        permissions.canAccessLanguageModels = true;
+        permissions.canAccessChat = true;
+        permissions.canAccessNews = true;
+        permissions.canAccessQuestoes = true; 
+        permissions.canAccessAdminNews = true;
+        permissions.canAccessAdminProfiles = true;
+        permissions.canAccessAdminCompanies = true;
+        permissions.canAccessAdminPermissoes = true;
+        permissions.canAccessUserCreate = true;
+        permissions.canCreateProUsers = true;
+        permissions.canCreateFreeUsers = true;
+        break;
+      case 'Pro':
+        permissions.canAccessDocuments = true;
+        permissions.canAccessLanguageModels = true;
+        permissions.canAccessChat = true;
+        permissions.canAccessNews = true;
+        permissions.canAccessQuestoes = true;
+        // Pro users can access Forum and Simulados already set as base
+        break;
+      case 'Free':
+      default:
+        // Free users only have base permissions: Dashboard, Profile, Forum, Simulados
+        break;
+    }
+
+    return permissions;
   } catch (error) {
     console.error('Erro ao carregar permissões:', error);
-    return {
-      isAdmin: false,
-      isDev: false,
-      permissionLevel: 'Free',
-      canAccessAdmin: false,
-      canManageContent: false,
-      canManageUsers: false
-    };
+    return { ...defaultPermissions, isAuthenticated: true };
   }
 };
 
-export const requireAdmin = async (userId: string): Promise<boolean> => {
+// Generic permission check function
+export const requirePermission = async (userId: string | undefined, permissionKey: keyof UserPermissions): Promise<boolean> => {
   const permissions = await checkUserPermissions(userId);
-  return permissions.canAccessAdmin;
-};
-
-export const requireContentManager = async (userId: string): Promise<boolean> => {
-  const permissions = await checkUserPermissions(userId);
-  return permissions.canManageContent;
+  return permissions[permissionKey];
 };
