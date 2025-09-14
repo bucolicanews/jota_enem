@@ -8,13 +8,13 @@ import { showError } from '@/utils/toast';
 interface ProtectedRouteProps {
   children: React.ReactNode;
   requiredPermission?: 'Free' | 'Pro' | 'Admin' | 'Dev';
-  requiredFeature?: string;
+  requiredFeature?: 'pro' | 'users' | 'content' | 'admin';
 }
 
 export const ProtectedRoute = ({ 
   children, 
   requiredPermission = 'Free',
-  requiredFeature 
+  requiredFeature
 }: ProtectedRouteProps) => {
   const navigate = useNavigate();
   const [hasAccess, setHasAccess] = useState<boolean | null>(null);
@@ -37,14 +37,14 @@ export const ProtectedRoute = ({
           case 'pro':
             access = permissions.canAccessProFeatures;
             break;
-          case 'admin':
-            access = permissions.canAccessAdmin;
+          case 'users':
+            access = permissions.canManageUsers;
             break;
           case 'content':
             access = permissions.canManageContent;
             break;
-          case 'users':
-            access = permissions.canManageUsers;
+          case 'admin':
+            access = permissions.canAccessAdmin;
             break;
           default:
             access = false;
