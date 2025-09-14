@@ -96,37 +96,52 @@ const UserCreate = () => {
     setLoading(true);
 
     try {
-      const { data: { session } } = await supabase.auth.getSession();
-      
-      if (!session) {
-        throw new Error('Sessão expirada. Faça login novamente.');
+      // Verificar se o email já existe
+      const { data: existingUser } = await supabase
+        .from('cliente')
+        .select('id')
+        .eq('email', email)
+        .single();
+
+      if (existingUser) {
+        throw new Error('Já existe um usuário com este email');
       }
 
-      const response = await fetch('https://yveobskzyejuaixqsgid.supabase.co/functions/v1/create-user-simple', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${session.access_token}`
-        },
-        body: JSON.stringify({
-          email,
-          password,
-          nome,
-          apelido,
-          nivel_dificuldade: nivelDificuldade,
-          permissao_id: permissaoId || null,
-          is_admin: isAdminForm,
-          bloqueado
-        })
+      // Criar usuário usando RPC ou método direto
+      const { data: authData, error: authError } = await supabase.auth.admin.createUser({
+        email,
+        password,
+        email_confirm: true,
+        user_metadata: { full_name: nome }
       });
 
-      const result = await response.json();
+      if (authError) throw authError;
 
-      if (!response.ok) {
-        throw new Error(result.error || 'Erro ao criar usuário');
+      // Criar perfil na tabela cliente
+      const { error: clienteError } = await supabase
+        .from('cliente')
+        .insert({
+          id: authData.user.id,
+          email,
+          nome: nome || '',
+          apelido: apelido || '',
+          nivel_dificuldade: nivelDificuldade || 'iniciante',
+          permissao_id: permissaoId || null,
+          is_admin: isAdminForm || false,
+          bloqueado: bloqueado || false,
+          ativo: true,
+          data_criacao: new Date().toISOString()
+        });
+
+      if (clienteError) {
+        // Rollback: deletar usuário do Auth
+        await supabase.auth.admin.deleteUser(authData.user.id);
+        throw clienteError;
       }
 
       showSuccess('Usuário cadastrado com sucesso!');
+      
+      // Limpar formulário após sucesso
       setEmail('');
       setPassword('');
       setNome('');
