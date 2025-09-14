@@ -1,0 +1,107 @@
+// Edge functions do Supabase não precisam de referências de tipos explícitas
+// O ambiente Deno já fornece todas as definições necessárias
+
+import { serve } from "https://deno.land/std@0.190.0/http/server.ts"
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0"
+
+const corsHeaders = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+}
+
+serve(async (req) => {
+  if (req.method === 'OPTIONS') {
+    return new Response('ok', { headers: corsHeaders })
+  }
+
+  try {
+    const supabaseClient = createClient(
+      Deno.env.get('SUPABASE_URL') ?? '',
+      Deno.env.get('SUPABASE_ANON_KEY') ?? '',
+      { global: { headers: { Authorization: req.headers.get('Authorization')! } } }
+    )
+
+    const { data: { user } } = await supabaseClient.auth.getUser()
+    if (!user) {
+      return new Response(JSON.stringify({ error: 'Não autorizado' }), {
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        status: 401,
+      })
+    }
+
+    const { data: profile, error: profileError } = await supabaseClient
+      .from('cliente')
+      .select('is_admin, is_dev')
+      .eq('id', user.id)
+      .single()
+
+    if (profileError || !profile || (!profile.is_admin && !profile.is_dev)) {
+      return new Response(JSON.stringify({ error: 'Permissão negada' }), {
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        status: 403,
+      })
+    }
+
+    const { email, password, nome, apelido, nivel_dificuldade, is_admin, is_dev, bloqueado } = await req.json()
+
+    if (!email || !password) {
+      return new Response(JSON.stringify({ error: 'Email e senha são obrigatórios' }), {
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        status: 400,
+      })
+    }
+
+    const serviceClient = createClient(
+      Deno.env.get('SUPABASE_URL') ?? '',
+      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
+    )
+
+    const { data: authData, error: authError } = await serviceClient.auth.admin.createUser({
+      email,
+      password,
+      email_confirm: true,
+      user_metadata: { full_name: nome }
+    })
+
+    if (authError) {
+      return new Response(JSON.stringify({ error: authError.message }), {
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        status: 400,
+      })
+    }
+
+    const { error: profileInsertError } = await serviceClient
+      .from('cliente')
+      .insert({
+        id: authData.user.id,
+        email,
+        nome,
+        apelido,
+        nivel_dificuldade: nivel_dificuldade || 'iniciante',
+        is_admin: is_admin || false,
+        is_dev: is_dev || false,
+        bloqueado: bloqueado || false,
+        ativo: true,
+        data_criacao: new Date().toISOString()
+      })
+
+    if (profileInsertError) {
+      await serviceClient.auth.admin.deleteUser(authData.user.id)
+      return new Response(JSON.stringify({ error: profileInsertError.message }), {
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        status: 400,
+      })
+    }
+
+    return new Response(JSON.stringify({ success: true, user: authData.user }), {
+      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      status: 200,
+    })
+
+  } catch (error) {
+    return new Response(JSON.stringify({ error: error.message }), {
+      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      status: 500,
+    })
+  }
+})

@@ -20,7 +20,6 @@ const UserCreate = () => {
   const [checkingPermissions, setCheckingPermissions] = useState(true);
   const [showPassword, setShowPassword] = useState(false);
   
-  // Dados do formulário
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [nome, setNome] = useState('');
@@ -68,55 +67,45 @@ const UserCreate = () => {
       return;
     }
 
+    if (password.length < 6) {
+      showError('A senha deve ter pelo menos 6 caracteres.');
+      return;
+    }
+
     setLoading(true);
 
     try {
-      // 1. Criar usuário no Auth
-      const { data: authData, error: authError } = await supabase.auth.signUp({
-        email,
-        password,
-        options: {
-          data: {
-            full_name: nome,
-          }
-        }
-      });
-
-      if (authError) {
-        // Tratamento específico para limite de cadastro
-        if (authError.message.includes('50 seconds') || authError.message.includes('rate limit')) {
-          throw new Error('Por motivos de segurança, aguarde 50 segundos antes de criar outro usuário.');
-        }
-        throw new Error(authError.message);
+      const { data: { session } } = await supabase.auth.getSession();
+      
+      if (!session) {
+        throw new Error('Sessão expirada. Faça login novamente.');
       }
 
-      if (!authData.user) {
-        throw new Error('Erro ao criar usuário');
-      }
-
-      // 2. Criar perfil na tabela cliente
-      const { error: profileError } = await supabase
-        .from('cliente')
-        .insert({
-          id: authData.user.id,
+      const response = await fetch('https://yveobskzyejuaixqsgid.supabase.co/functions/v1/create-user', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${session.access_token}`
+        },
+        body: JSON.stringify({
           email,
+          password,
           nome,
           apelido,
           nivel_dificuldade: nivelDificuldade,
           is_admin: isAdminForm,
           is_dev: isDevForm,
-          bloqueado,
-          ativo: true
-        });
+          bloqueado
+        })
+      });
 
-      if (profileError) {
-        // Se der erro no perfil, tentar deletar o usuário do auth
-        await supabase.auth.admin.deleteUser(authData.user.id);
-        throw new Error(profileError.message);
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(result.error || 'Erro ao criar usuário');
       }
 
       showSuccess('Usuário cadastrado com sucesso!');
-      // Limpar formulário após sucesso
       setEmail('');
       setPassword('');
       setNome('');
@@ -128,6 +117,7 @@ const UserCreate = () => {
 
     } catch (error: any) {
       showError(error.message || 'Erro ao cadastrar usuário');
+      console.error('Erro detalhado:', error);
     } finally {
       setLoading(false);
     }
@@ -198,7 +188,7 @@ const UserCreate = () => {
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="password">Senha *</Label>
+                <Label htmlFor="password">Senha * (mínimo 6 caracteres)</Label>
                 <div className="relative">
                   <Input
                     id="password"
