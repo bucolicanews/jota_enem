@@ -12,13 +12,8 @@ export interface UserPermissions {
 export const checkUserPermissions = async (userId: string): Promise<UserPermissions> => {
   try {
     const { data: profile, error } = await supabase
-      .from('cliente')
-      .select(`
-        is_admin,
-        is_dev,
-        permissao_id,
-        permissoes:nome
-      `)
+      .from('aluno')
+      .select('is_admin, is_dev, permissao_id, permissoes!inner(nome)')
       .eq('id', userId)
       .single();
 
@@ -34,13 +29,10 @@ export const checkUserPermissions = async (userId: string): Promise<UserPermissi
       };
     }
 
-    // @ts-ignore - permissoes vem como array do join
-    const permissionName = profile.permissoes?.[0]?.nome || 'Free';
-    
+    const permissionName = profile.permissoes?.nome || 'Free';
     const isAdmin = profile.is_admin || false;
     const isDev = profile.is_dev || false;
 
-    // Definir permissões baseadas no nível
     const canAccessAdmin = isAdmin || isDev || permissionName === 'Admin' || permissionName === 'Dev';
     const canManageContent = canAccessAdmin || permissionName === 'Pro';
     const canManageUsers = isAdmin || isDev;

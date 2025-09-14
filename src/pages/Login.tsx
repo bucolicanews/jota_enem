@@ -22,7 +22,7 @@ const Login = () => {
     
     // Verificar se o email já existe antes de tentar cadastrar
     const { data: existingUsers, error: checkError } = await supabase
-      .from('cliente')
+      .from('aluno')
       .select('email')
       .eq('email', email)
       .limit(1);

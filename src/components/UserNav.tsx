@@ -38,7 +38,7 @@ export function UserNav() {
         try {
           // Buscar perfil do usuário
           const { data: profileData, error: profileError } = await supabase
-            .from('cliente')
+            .from('aluno')
             .select('nome, apelido, avatar_url, permissao_id')
             .eq('id', user.id)
             .single();
