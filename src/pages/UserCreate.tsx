@@ -44,14 +44,16 @@ const UserCreate = () => {
         .eq('id', user.id)
         .single();
 
-      if (error || (!profile?.is_admin && !profile?.is_dev)) {
-        showError('Acesso negado. Apenas administradores e desenvolvedores podem cadastrar usuários.');
-        navigate('/dashboard');
-        return;
+      if (error) {
+        console.error('Erro ao verificar permissões:', error);
+        // Não redireciona automaticamente, apenas mostra o estado de acesso negado
+        setIsAdmin(false);
+        setIsDev(false);
+      } else if (profile) {
+        setIsAdmin(profile.is_admin || false);
+        setIsDev(profile.is_dev || false);
       }
-
-      setIsAdmin(profile?.is_admin || false);
-      setIsDev(profile?.is_dev || false);
+      
       setCheckingPermissions(false);
     };
 
@@ -110,7 +112,15 @@ const UserCreate = () => {
       }
 
       showSuccess('Usuário cadastrado com sucesso!');
-      navigate('/admin/profiles');
+      // Limpar formulário após sucesso
+      setEmail('');
+      setPassword('');
+      setNome('');
+      setApelido('');
+      setNivelDificuldade('iniciante');
+      setIsAdminForm(false);
+      setIsDevForm(false);
+      setBloqueado(false);
 
     } catch (error: any) {
       showError(error.message || 'Erro ao cadastrar usuário');
@@ -154,11 +164,11 @@ const UserCreate = () => {
     <div className="container max-w-2xl py-8">
       <Button 
         variant="ghost" 
-        onClick={() => navigate(-1)} 
+        onClick={() => navigate('/dashboard')} 
         className="mb-6"
       >
         <ArrowLeft className="mr-2 h-4 w-4" />
-        Voltar
+        Voltar para o Dashboard
       </Button>
 
       <Card>
