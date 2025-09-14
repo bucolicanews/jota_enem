@@ -1,5 +1,5 @@
-// Edge functions do Supabase não precisam de referências de tipos explícitas
-// O ambiente Deno já fornece todas as definições necessárias
+/// <reference lib="deno.ns" />
+/// <reference types="https://deno.land/x/supabase_deno@v0.2.0/mod.ts" />
 
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts"
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0"
@@ -55,6 +55,28 @@ serve(async (req) => {
       Deno.env.get('SUPABASE_URL') ?? '',
       Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
     )
+
+    // Verificar se o email já existe
+    const { data: existingUser, error: checkError } = await serviceClient
+      .from('cliente')
+      .select('id')
+      .eq('email', email)
+      .limit(1)
+      .single();
+
+    if (checkError && checkError.code !== 'PGRST116') { // PGRST116 = no rows returned
+      return new Response(JSON.stringify({ error: 'Erro ao verificar email existente' }), {
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        status: 400,
+      })
+    }
+
+    if (existingUser) {
+      return new Response(JSON.stringify({ error: 'Já existe um usuário com este email' }), {
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        status: 400,
+      })
+    }
 
     const { data: authData, error: authError } = await serviceClient.auth.admin.createUser({
       email,

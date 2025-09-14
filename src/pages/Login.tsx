@@ -7,7 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { PasswordInput } from '@/components/ui/password-input';
-import { showSuccess, showError } from '@/utils/toast';
+import { showSuccess, showError, showErroEmailJaCadastrado } from '@/utils/toast';
 import { Loader2 } from 'lucide-react';
 
 const Login = () => {
@@ -19,12 +19,36 @@ const Login = () => {
   const handleSignUp = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
+    
+    // Verificar se o email já existe antes de tentar cadastrar
+    const { data: existingUsers, error: checkError } = await supabase
+      .from('cliente')
+      .select('email')
+      .eq('email', email)
+      .limit(1);
+
+    if (checkError) {
+      showError('Erro ao verificar email: ' + checkError.message);
+      setLoading(false);
+      return;
+    }
+
+    if (existingUsers && existingUsers.length > 0) {
+      showErroEmailJaCadastrado();
+      setLoading(false);
+      return;
+    }
+
     const { error } = await supabase.auth.signUp({
       email,
       password,
     });
     if (error) {
-      showError('Erro ao criar conta: ' + (error.message.includes('already registered') ? 'Email já cadastrado' : 'Verifique os dados e tente novamente'));
+      if (error.message.includes('already registered') || error.message.includes('already exists')) {
+        showErroEmailJaCadastrado();
+      } else {
+        showError('Erro ao criar conta: ' + error.message);
+      }
     } else {
       showSuccess('Cadastro realizado! Verifique seu e-mail para confirmação.');
     }
