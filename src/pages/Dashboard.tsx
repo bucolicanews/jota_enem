@@ -28,7 +28,11 @@ const Dashboard = () => {
   }, []);
 
   if (loading) {
-    return <div>Carregando...</div>;
+    return <div className="flex items-center justify-center min-h-screen"><div>Carregando...</div></div>;
+  }
+
+  if (!userPermissions) {
+    return <div className="flex items-center justify-center min-h-screen"><div>Erro ao carregar permissões</div></div>;
   }
 
   return (
@@ -97,9 +101,7 @@ const Dashboard = () => {
         </Link>
 
         {/* Cards PRO - Apenas para Pro, Admin e Dev */}
-        {(userPermissions?.permissionLevel === 'Pro' || 
-          userPermissions?.permissionLevel === 'Admin' || 
-          userPermissions?.permissionLevel === 'Dev') && (
+        {userPermissions.canAccessProFeatures && (
           <>
             {/* Card Simulados */}
             <Link to="/simulados" className="transform hover:-translate-y-1 transition-transform duration-300">
@@ -179,8 +181,7 @@ const Dashboard = () => {
         )}
 
         {/* Cards ADMIN - Apenas para Admin e Dev */}
-        {(userPermissions?.permissionLevel === 'Admin' || 
-          userPermissions?.permissionLevel === 'Dev') && (
+        {userPermissions.canAccessAdmin && (
           <>
             {/* Card Cadastro de Usuário */}
             <Link to="/user-create" className="transform hover:-translate-y-1 transition-transform duration-300">
@@ -245,7 +246,7 @@ const Dashboard = () => {
         )}
 
         {/* Cards DEV - Apenas para Dev */}
-        {userPermissions?.permissionLevel === 'Dev' && (
+        {userPermissions.permissionLevel === 'Dev' && (
           <>
             {/* Card Admin Permissões */}
             <Link to="/admin/permissoes" className="transform hover:-translate-y-1 transition-transform duration-300">

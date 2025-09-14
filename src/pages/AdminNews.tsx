@@ -1,7 +1,5 @@
 import { useEffect, useState, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
-import { useNavigate } from 'react-router-dom';
-import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Input } from '@/components/ui/input';
@@ -10,16 +8,10 @@ import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { showSuccess, showError } from '@/utils/toast';
 import { Loader2, PlusCircle, Pencil, Trash2 } from 'lucide-react';
-import type { User } from '@supabase/supabase-js';
-import { requireAdmin } from '@/utils/permissionCheck';
 
 const AdminNews = () => {
-  const navigate = useNavigate();
-  const [user, setUser] = useState<User | null>(null);
-  const [hasAdminAccess, setHasAdminAccess] = useState(false);
   const [newsItems, setNewsItems] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
-  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const fetchNewsItems = useCallback(async () => {
     setLoading(true);
@@ -38,30 +30,8 @@ const AdminNews = () => {
   }, []);
 
   useEffect(() => {
-    const checkAdmin = async () => {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) {
-        navigate('/login');
-        return;
-      }
-      setUser(user);
-
-      const hasAccess = await requireAdmin(user.id);
-      if (!hasAccess) {
-        showError('Acesso negado. Você não tem permissões de administrador.');
-        navigate('/dashboard');
-        return;
-      }
-      
-      setHasAdminAccess(true);
-      fetchNewsItems();
-    };
-    checkAdmin();
-  }, [navigate, fetchNewsItems]);
-
-  if (!hasAdminAccess) {
-    return <div>Verificando permissões...</div>;
-  }
+    fetchNewsItems();
+  }, [fetchNewsItems]);
 
   return (
     <div>Admin News Content</div>

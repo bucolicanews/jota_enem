@@ -8,7 +8,6 @@ import { Label } from '@/components/ui/label';
 import { showSuccess, showError } from '@/utils/toast';
 import { Loader2, Upload, Download, Trash2 } from 'lucide-react';
 import type { User } from '@supabase/supabase-js';
-import { requireProAccess } from '@/utils/permissionCheck';
 
 const Documents = () => {
   const navigate = useNavigate();
@@ -40,13 +39,6 @@ const Documents = () => {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) {
         navigate('/login');
-        return;
-      }
-
-      const hasProAccess = await requireProAccess(user.id);
-      if (!hasProAccess) {
-        showError('Acesso negado. Você precisa ter plano Pro para acessar documentos.');
-        navigate('/dashboard');
         return;
       }
 

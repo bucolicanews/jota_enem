@@ -9,7 +9,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { showSuccess, showError } from '@/utils/toast';
 import { Loader2, PlusCircle, Trash2, TestTube } from 'lucide-react';
 import type { User } from '@supabase/supabase-js';
-import { requireProAccess } from '@/utils/permissionCheck';
 
 const LanguageModels = () => {
   const navigate = useNavigate();
@@ -41,13 +40,6 @@ const LanguageModels = () => {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) {
         navigate('/login');
-        return;
-      }
-
-      const hasProAccess = await requireProAccess(user.id);
-      if (!hasProAccess) {
-        showError('Acesso negado. Você precisa ter plano Pro para gerenciar modelos de IA.');
-        navigate('/dashboard');
         return;
       }
 
