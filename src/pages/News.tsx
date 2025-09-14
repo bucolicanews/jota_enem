@@ -4,6 +4,7 @@ import { NewsCard } from '@/components/NewsCard';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { AlertTriangle } from 'lucide-react';
+import { Badge } from '@/components/ui/badge'; // Importa o componente Badge
 
 interface NewsItem {
   id: string;
@@ -81,7 +82,14 @@ const News = () => {
       {!loading && items.length > 0 && (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {items.map((item) => (
-            <NewsCard key={item.id} item={item} />
+            <div key={item.id} className="relative">
+              {/* Adiciona a tag de tipo aqui */}
+              <Badge 
+                className={`absolute top-2 right-2 z-10 text-xs px-2 py-1 ${item.type === 'video' ? 'bg-red-500 hover:bg-red-600' : 'bg-blue-500 hover:bg-blue-600'}`}>
+                {item.type === 'news' ? 'Notícia' : 'Vídeo'}
+              </Badge>
+              <NewsCard item={item} />
+            </div>
           ))}
         </div>
       )}
