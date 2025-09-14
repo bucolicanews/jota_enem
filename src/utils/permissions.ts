@@ -21,7 +21,10 @@ export const getPermissaoUsuario = async (userId: string): Promise<string> => {
       return 'Usuário';
     }
 
-    return data.permissoes?.nome || 'Usuário';
+    // Acessar o primeiro elemento do array de permissões
+    return data.permissoes && data.permissoes.length > 0 
+      ? data.permissoes[0].nome 
+      : 'Usuário';
   } catch (error) {
     console.error('Erro ao carregar permissão:', error);
     return 'Usuário';

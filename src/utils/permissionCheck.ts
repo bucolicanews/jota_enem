@@ -29,7 +29,11 @@ export const checkUserPermissions = async (userId: string): Promise<UserPermissi
       };
     }
 
-    const permissionName = profile.permissoes?.nome || 'Free';
+    // Acessar o primeiro elemento do array de permissões
+    const permissionName = profile.permissoes && profile.permissoes.length > 0 
+      ? profile.permissoes[0].nome 
+      : 'Free';
+    
     const isAdmin = profile.is_admin || false;
     const isDev = profile.is_dev || false;
 
