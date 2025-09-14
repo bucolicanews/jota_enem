@@ -74,7 +74,8 @@ export const checkUserPermissions = async (userId: string | undefined): Promise<
       return { ...defaultPermissions, isAuthenticated: true }; // User is authenticated but no profile/permissions found
     }
 
-    const permissionName = profile.permissoes?.nome || 'Free';
+    // Correção: Acessar o nome da permissão do primeiro elemento do array 'permissoes'
+    const permissionName = profile.permissoes?.[0]?.nome || 'Free';
     
     const permissions: UserPermissions = {
       ...defaultPermissions,
@@ -140,8 +141,13 @@ export const checkUserPermissions = async (userId: string | undefined): Promise<
   }
 };
 
-// Generic permission check function
-export const requirePermission = async (userId: string | undefined, permissionKey: keyof UserPermissions): Promise<boolean> => {
+// Tipo auxiliar para extrair chaves que mapeiam para booleanos
+type BooleanPermissionKeys = {
+  [K in keyof UserPermissions]: UserPermissions[K] extends boolean ? K : never
+}[keyof UserPermissions];
+
+// Correção: Restringir permissionKey para aceitar apenas chaves que retornam booleanos
+export const requirePermission = async (userId: string | undefined, permissionKey: BooleanPermissionKeys): Promise<boolean> => {
   const permissions = await checkUserPermissions(userId);
   return permissions[permissionKey];
 };

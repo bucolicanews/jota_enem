@@ -10,6 +10,7 @@ import { showSuccess, showError } from '@/utils/toast';
 import { Pencil, Trash2, Loader2, Shield } from 'lucide-react';
 import type { User } from '@supabase/supabase-js';
 import { getPermissionStyle } from '@/utils/permissionStyles';
+import { requirePermission } from '@/utils/permissionCheck';
 
 const Profile = () => {
   const navigate = useNavigate();
@@ -20,6 +21,7 @@ const Profile = () => {
   const [apelido, setApelido] = useState('');
   const [avatarUrl, setAvatarUrl] = useState('');
   const [permissaoNome, setPermissaoNome] = useState<string>('Carregando...');
+  const [hasAccess, setHasAccess] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const getInitials = (name: string | null | undefined) => {
@@ -39,6 +41,14 @@ const Profile = () => {
         return;
       }
       setUser(user);
+
+      const canAccess = await requirePermission(user.id, 'canAccessProfile');
+      if (!canAccess) {
+        showError('Acesso negado. Você não tem permissão para acessar esta página.');
+        navigate('/dashboard');
+        return;
+      }
+      setHasAccess(true);
 
       try {
         // Buscar o perfil do usuário
@@ -190,8 +200,12 @@ const Profile = () => {
 
   const permissionStyle = getPermissionStyle(permissaoNome);
 
-  if (loading) {
-    return <div>Carregando perfil...</div>;
+  if (!hasAccess) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <Loader2 className="h-8 w-8 animate-spin" />
+      </div>
+    );
   }
 
   return (

@@ -1,6 +1,6 @@
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft, Home, User, MessageSquare, BookOpen, Newspaper, Settings, FileText, Target, BarChart3, KeyRound } from 'lucide-react';
+import { ArrowLeft, Home, User, MessageSquare, BookOpen, Newspaper, Settings, FileText, Target, BarChart3, KeyRound, Loader2 } from 'lucide-react';
 import React, { useEffect, useState } from 'react';
 import { UserNav } from './UserNav';
 import { supabase } from '@/integrations/supabase/client';
