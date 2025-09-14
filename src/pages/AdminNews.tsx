@@ -4,22 +4,15 @@ import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { showSuccess, showError } from '@/utils/toast';
-import { Loader2, PlusCircle, Pencil, Trash2 } from 'lucide-react';
-import type { User } from '@supabase/supabase-js';
+import { Loader2, PlusCircle } from 'lucide-react';
 import { requireAdmin } from '@/utils/permissionCheck';
 
 const AdminNews = () => {
   const navigate = useNavigate();
-  const [user, setUser] = useState<User | null>(null);
   const [hasAdminAccess, setHasAdminAccess] = useState(false);
   const [newsItems, setNewsItems] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
-  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const fetchNewsItems = useCallback(async () => {
     setLoading(true);
@@ -44,7 +37,6 @@ const AdminNews = () => {
         navigate('/login');
         return;
       }
-      setUser(user);
 
       const hasAccess = await requireAdmin(user.id);
       if (!hasAccess) {
@@ -60,11 +52,64 @@ const AdminNews = () => {
   }, [navigate, fetchNewsItems]);
 
   if (!hasAdminAccess) {
-    return <div>Verificando permissões...</div>;
+    return <div className="flex justify-center items-center h-64">Verificando permissões...</div>;
   }
 
   return (
-    <div>Admin News Content</div>
+    <div className="space-y-6">
+      <Card>
+        <CardHeader>
+          <CardTitle>Administrar Notícias</CardTitle>
+          <CardDescription>Gerencie as notícias e vídeos do ENEM</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <Button>
+            <PlusCircle className="mr-2 h-4 w-4" />
+            Adicionar Notícia
+          </Button>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Lista de Notícias</CardTitle>
+        </CardHeader>
+        <CardContent>
+          {loading ? (
+            <div className="flex justify-center items-center py-8">
+              <Loader2 className="h-8 w-8 animate-spin" />
+            </div>
+          ) : newsItems.length === 0 ? (
+            <p className="text-center text-muted-foreground py-8">
+              Nenhuma notícia encontrada.
+            </p>
+          ) : (
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Título</TableHead>
+                  <TableHead>Fonte</TableHead>
+                  <TableHead>Tipo</TableHead>
+                  <TableHead>Data</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {newsItems.map((item) => (
+                  <TableRow key={item.id}>
+                    <TableCell className="font-medium">{item.title}</TableCell>
+                    <TableCell>{item.source}</TableCell>
+                    <TableCell>{item.type}</TableCell>
+                    <TableCell>
+                      {new Date(item.created_at).toLocaleDateString('pt-BR')}
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          )}
+        </CardContent>
+      </Card>
+    </div>
   );
 };
 

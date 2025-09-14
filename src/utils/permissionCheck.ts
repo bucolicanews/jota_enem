@@ -11,45 +11,63 @@ export interface UserPermissions {
   canManageEverything: boolean;
 }
 
+// Objeto de permissões padrão para falhas ou usuários sem permissão
+const defaultPermissions: UserPermissions = {
+  isAdmin: false,
+  isDev: false,
+  permissionLevel: 'Free',
+  canAccessAdmin: false,
+  canManageContent: false,
+  canManageUsers: false,
+  canCreateUsers: false,
+  canManageEverything: false,
+};
+
 export const checkUserPermissions = async (userId: string): Promise<UserPermissions> => {
+  if (!userId) {
+    return defaultPermissions;
+  }
+
   try {
+    // Consulta corrigida - usando a sintaxe correta do Supabase para relacionamentos
     const { data: profile, error } = await supabase
       .from('cliente')
       .select(`
         is_admin,
         is_dev,
         permissao_id,
-        permissoes:nome
+        permissoes ( nome )
       `)
       .eq('id', userId)
       .single();
 
-    if (error) {
-      console.error('Erro ao verificar permissões:', error);
-      return {
-        isAdmin: false,
-        isDev: false,
-        permissionLevel: 'Free',
-        canAccessAdmin: false,
-        canManageContent: false,
-        canManageUsers: false,
-        canCreateUsers: false,
-        canManageEverything: false
-      };
+    if (error || !profile) {
+      console.error('Erro ao verificar permissões ou perfil não encontrado:', error);
+      return defaultPermissions;
     }
 
-    // @ts-ignore - permissoes vem como array do join
-    const permissionName = profile.permissoes?.[0]?.nome || 'Free';
-    
     const isAdmin = profile.is_admin || false;
     const isDev = profile.is_dev || false;
+    
+    // CORREÇÃO: O Supabase retorna um array de objetos para relacionamentos
+    // @ts-ignore - permissoes vem como array
+    const permissionName = profile.permissoes?.[0]?.nome || 'Free';
 
-    // CORREÇÃO: Apenas Admin, Dev e Pro têm acesso administrativo
-    const canAccessAdmin = isAdmin || isDev || permissionName === 'Admin' || permissionName === 'Dev';
-    const canManageContent = canAccessAdmin || permissionName === 'Pro';
-    const canManageUsers = isAdmin || isDev; // Apenas Admin e Dev podem gerenciar usuários
-    const canCreateUsers = isAdmin || isDev; // Apenas Admin e Dev podem criar usuários
-    const canManageEverything = isDev; // Apenas DEV tem acesso TOTAL completo
+    // LÓGICA HIERÁRQUICA DE PERMISSÕES
+    // Um nível superior sempre tem as permissões dos níveis inferiores
+
+    // Apenas DEV tem acesso irrestrito
+    const canManageEverything = isDev;
+
+    // DEV e Admin podem gerenciar (criar, editar, deletar) usuários
+    const canManageUsers = isDev || isAdmin;
+    const canCreateUsers = isDev || isAdmin;
+    
+    // DEV, Admin e Pro podem gerenciar conteúdo
+    const canManageContent = canManageUsers || permissionName === 'Pro';
+    
+    // DEV, Admin e Pro podem acessar alguma parte do painel de administração
+    const canAccessAdmin = canManageContent;
 
     return {
       isAdmin,
@@ -59,23 +77,15 @@ export const checkUserPermissions = async (userId: string): Promise<UserPermissi
       canManageContent,
       canManageUsers,
       canCreateUsers,
-      canManageEverything
+      canManageEverything,
     };
   } catch (error) {
-    console.error('Erro ao carregar permissões:', error);
-    return {
-      isAdmin: false,
-      isDev: false,
-      permissionLevel: 'Free',
-      canAccessAdmin: false,
-      canManageContent: false,
-      canManageUsers: false,
-      canCreateUsers: false,
-      canManageEverything: false
-    };
+    console.error('Erro fatal ao carregar permissões:', error);
+    return defaultPermissions;
   }
 };
 
+// As funções auxiliares continuam funcionando da mesma forma
 export const requireAdmin = async (userId: string): Promise<boolean> => {
   const permissions = await checkUserPermissions(userId);
   return permissions.canAccessAdmin;
