@@ -9,7 +9,7 @@ export const getPermissionStyle = (permissionName: string): PermissionStyle => {
   const normalizedName = permissionName.toLowerCase();
   
   switch (normalizedName) {
-    case 'dev':
+    case 'Dev':
       return {
         color: 'text-amber-900',
         bgColor: 'bg-amber-100',
@@ -17,7 +17,7 @@ export const getPermissionStyle = (permissionName: string): PermissionStyle => {
         iconColor: 'text-amber-600'
       };
        
-    case 'admin':
+    case 'Admin':
       return {
         color: 'text-purple-900',
         bgColor: 'bg-purple-100',
@@ -26,7 +26,7 @@ export const getPermissionStyle = (permissionName: string): PermissionStyle => {
       };
     
     
-    case 'pro':
+    case 'Pro':
       return {
         color: 'text-indigo-900',
         bgColor: 'bg-indigo-100',
@@ -34,7 +34,7 @@ export const getPermissionStyle = (permissionName: string): PermissionStyle => {
         iconColor: 'text-indigo-600'
       };
    
-    case 'frre':
+    case 'Frre':
     default:
       return {
         color: 'text-gray-900',
