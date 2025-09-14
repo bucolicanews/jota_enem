@@ -30,7 +30,7 @@ const AdminPermissoes = () => {
 
     if (error) {
       showError('Erro ao carregar permissões.');
-      console.error('Error fetching permissions:', error);
+      console.error('Error fetching permissoes:', error);
     } else {
       setPermissoes(data || []);
     }
@@ -38,7 +38,7 @@ const AdminPermissoes = () => {
   }, []);
 
   useEffect(() => {
-    const checkAdmin = async () => {
+    const checkPermissions = async () => {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) {
         navigate('/login');
@@ -48,7 +48,7 @@ const AdminPermissoes = () => {
 
       const hasAccess = await requireAdmin(user.id);
       if (!hasAccess) {
-        showError('Acesso negado. Você não tem permissões de administrador.');
+        showError('Acesso negado. Apenas administradores podem gerenciar permissões.');
         navigate('/dashboard');
         return;
       }
@@ -56,7 +56,7 @@ const AdminPermissoes = () => {
       setHasAdminAccess(true);
       fetchPermissoes();
     };
-    checkAdmin();
+    checkPermissions();
   }, [navigate, fetchPermissoes]);
 
   if (!hasAdminAccess) {
@@ -64,7 +64,7 @@ const AdminPermissoes = () => {
   }
 
   return (
-    <div>Admin Permissões Content</div>
+    <div>Admin Permissoes Content</div>
   );
 };
 

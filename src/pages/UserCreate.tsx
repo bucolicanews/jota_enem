@@ -51,7 +51,7 @@ const UserCreate = () => {
 
       // Verificar se o usuário é admin OU dev (ambos podem criar usuários)
       const { data: profile, error } = await supabase
-        .from('aluno')
+        .from('cliente')
         .select('is_admin, is_dev')
         .eq('id', user.id)
         .single();
@@ -93,7 +93,7 @@ const UserCreate = () => {
       }
 
       const { data: currentProfile } = await supabase
-        .from('aluno')
+        .from('cliente')
         .select('is_admin, is_dev')
         .eq('id', currentUser.id)
         .single();
@@ -129,9 +129,9 @@ const UserCreate = () => {
       // Determinar se o novo usuário será admin baseado na permissão selecionada
       const seráAdmin = permissaoSelecionada === 'Admin' || permissaoSelecionada === 'Dev';
 
-      // Criar perfil na tabela aluno
-      const { error: alunoError } = await supabase
-        .from('aluno')
+      // Criar perfil na tabela cliente
+      const { error: clienteError } = await supabase
+        .from('cliente')
         .insert({
           id: authData.user.id,
           email,
@@ -146,10 +146,10 @@ const UserCreate = () => {
           data_criacao: new Date().toISOString()
         });
 
-      if (alunoError) {
+      if (clienteError) {
         // Rollback: deletar usuário do Auth se falhar ao criar perfil
         await supabase.auth.admin.deleteUser(authData.user.id);
-        throw alunoError;
+        throw clienteError;
       }
 
       showSuccess('Usuário cadastrado com sucesso!');

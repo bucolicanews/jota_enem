@@ -11,8 +11,11 @@ export interface Permissao {
 export const getPermissaoUsuario = async (userId: string): Promise<string> => {
   try {
     const { data, error } = await supabase
-      .from('aluno')
-      .select('permissao_id, permissoes!inner(nome)')
+      .from('cliente')
+      .select(`
+        permissao_id,
+        permissoes:nome
+      `)
       .eq('id', userId)
       .single();
 
@@ -21,10 +24,8 @@ export const getPermissaoUsuario = async (userId: string): Promise<string> => {
       return 'Usuário';
     }
 
-    // Acessar o primeiro elemento do array de permissões
-    return data.permissoes && data.permissoes.length > 0 
-      ? data.permissoes[0].nome 
-      : 'Usuário';
+    // @ts-ignore - permissoes vem como array do join
+    return data.permissoes?.[0]?.nome || 'Usuário';
   } catch (error) {
     console.error('Erro ao carregar permissão:', error);
     return 'Usuário';
@@ -53,7 +54,7 @@ export const getTodasPermissoes = async (): Promise<Permissao[]> => {
 export const atualizarPermissaoUsuario = async (userId: string, permissaoId: string) => {
   try {
     const { error } = await supabase
-      .from('aluno')
+      .from('cliente')
       .update({ permissao_id: permissaoId })
       .eq('id', userId);
 

@@ -43,72 +43,7 @@ const Profile = () => {
       try {
         // Buscar o perfil do usuário
         const { data: profile, error: profileError } = await supabase
-          .from('aluno')
-          .select('nome, apelido, avatar_url, permissao_id')
-          .eq('id', user.id)
-          .single();
-
-        if (profileError) {
-          console.error('Erro ao carregar perfil:', profileError);
-          showError('Não foi possível carregar seu perfil.');
-          setPermissaoNome('Usuário');
-          return;
-        }
-
-        if (profile) {
-          setNome(profile.nome || '');
-          setApelido(profile.apelido || '');
-          setAvatarUrl(profile.avatar_url || '');
-
-          // Buscar o nome da permissão CORVou continuar corrigindo o arquivo Profile.tsx:
-
-<dyad-write path="src/pages/Profile.tsx" description="Completando a correção do Profile.tsx">
-import { useEffect, useState, useRef } from 'react';
-import { supabase } from '@/integrations/supabase/client';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { useNavigate } from 'react-router-dom';
-import { showSuccess, showError } from '@/utils/toast';
-import { Pencil, Trash2, Loader2, Shield } from 'lucide-react';
-import type { User } from '@supabase/supabase-js';
-import { getPermissionStyle } from '@/utils/permissionStyles';
-
-const Profile = () => {
-  const navigate = useNavigate();
-  const [user, setUser] = useState<User | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [uploading, setUploading] = useState(false);
-  const [nome, setNome] = useState('');
-  const [apelido, setApelido] = useState('');
-  const [avatarUrl, setAvatarUrl] = useState('');
-  const [permissaoNome, setPermissaoNome] = useState<string>('Carregando...');
-  const fileInputRef = useRef<HTMLInputElement>(null);
-
-  const getInitials = (name: string | null | undefined) => {
-    if (!name) return '..';
-    const names = name.split(' ');
-    if (names.length > 1) {
-      return `${names[0][0]}${names[names.length - 1][0]}`.toUpperCase();
-    }
-    return name.substring(0, 2).toUpperCase();
-  };
-
-  useEffect(() => {
-    const fetchProfile = async () => {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) {
-        navigate('/login');
-        return;
-      }
-      setUser(user);
-
-      try {
-        // Buscar o perfil do usuário
-        const { data: profile, error: profileError } = await supabase
-          .from('aluno')
+          .from('cliente')
           .select('nome, apelido, avatar_url, permissao_id')
           .eq('id', user.id)
           .single();
@@ -166,7 +101,7 @@ const Profile = () => {
     if (!user) return;
 
     const { error } = await supabase
-      .from('aluno')
+      .from('cliente')
       .update({ nome, apelido })
       .eq('id', user.id);
 
@@ -215,7 +150,7 @@ const Profile = () => {
     const publicUrl = data.publicUrl;
 
     const { error: updateError } = await supabase
-      .from('aluno')
+      .from('cliente')
       .update({ avatar_url: publicUrl })
       .eq('id', user.id);
 
@@ -244,7 +179,7 @@ const Profile = () => {
         return;
     }
 
-    const { error: updateError } = await supabase.from('aluno').update({ avatar_url: null }).eq('id', user.id);
+    const { error: updateError } = await supabase.from('cliente').update({ avatar_url: null }).eq('id', user.id);
     if (updateError) {
         showError('Erro ao remover a foto do perfil.');
     } else {
