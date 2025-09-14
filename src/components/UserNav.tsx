@@ -48,7 +48,7 @@ export function UserNav() {
             return;
           }
 
-          let permissaoNome = 'Usuário';
+          let permissaoNome = 'Free'; // Valor padrão
 
           // Buscar nome da permissão separadamente
           if (profileData?.permissao_id) {
@@ -95,7 +95,7 @@ export function UserNav() {
   };
 
   const displayName = profile?.apelido || profile?.nome || user?.email;
-  const permissionStyle = profile?.permissao_nome ? getPermissionStyle(profile.permissao_nome) : getPermissionStyle('Usuário');
+  const permissionStyle = profile?.permissao_nome ? getPermissionStyle(profile.permissao_nome) : getPermissionStyle('Free');
 
   if (loading) {
     return (
@@ -112,7 +112,7 @@ export function UserNav() {
       <div className={`px-3 py-1 rounded-full text-xs font-medium border flex items-center gap-1 transition-all duration-200 hover:scale-105 ${permissionStyle.bgColor} ${permissionStyle.borderColor} ${permissionStyle.color} hover:shadow-md`}>
         <Shield className={`h-3 w-3 ${permissionStyle.iconColor}`} />
         <span className="capitalize font-semibold">
-          {profile?.permissao_nome?.toLowerCase() || 'usuário'}
+          {profile?.permissao_nome?.toLowerCase() || 'free'}
         </span>
       </div>
 
