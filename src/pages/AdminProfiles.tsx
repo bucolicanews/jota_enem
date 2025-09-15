@@ -24,9 +24,11 @@ const AdminProfiles = () => {
 
   const fetchProfiles = useCallback(async () => {
     setLoading(true);
+
     const { data, error } = await supabase
       .from('cliente')
       .select('*, permissao:permissao_id(*)')
+      .not('permissao.nome', 'in', '("dev", "prof")')
       .order('nome', { ascending: true });
 
     if (error) {
@@ -61,6 +63,14 @@ const AdminProfiles = () => {
     };
     checkAdmin();
   }, [navigate, fetchProfiles]);
+
+  const handleEditProfile = (profile) => {
+    navigate(`/admin/profiles/${profile.id}`);
+  };
+
+  const handleDeleteProfile = (profile) => {
+    console.log('Botão de banir/deletar clicado para o perfil:', profile);
+  };
 
   const handleResetPassword = async (email) => {
     setIsSubmitting(true);
@@ -123,10 +133,10 @@ const AdminProfiles = () => {
                     <TableCell>{profile.email}</TableCell>
                     <TableCell>{profile.permissao.nome}</TableCell>
                     <TableCell className="space-x-1">
-                      <Button variant="ghost" size="icon">
+                      <Button variant="ghost" size="icon" onClick={() => handleEditProfile(profile)}>
                         <Pencil className="h-4 w-4 text-blue-500" />
                       </Button>
-                      <Button variant="ghost" size="icon">
+                      <Button variant="ghost" size="icon" onClick={() => handleDeleteProfile(profile)}>
                         <Ban className="h-4 w-4 text-red-500" />
                       </Button>
                       <Button 

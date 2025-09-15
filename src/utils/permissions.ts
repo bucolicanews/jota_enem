@@ -11,8 +11,8 @@ export interface Permissao {
 
 export interface UserPermissions {
   name: string;
+  isProf: boolean;
   isAdmin: boolean;
-  isDev: boolean;
   isPro: boolean;
 }
 
@@ -101,24 +101,24 @@ export const atualizarPermissaoUsuario = async (userId: string, permissaoId: str
 export const checkUserPermissions = async (userId: string): Promise<UserPermissions> => {
   const permissionName = await getPermissaoUsuario(userId);
 
-  const isDev = permissionName === 'Dev';
-  const isAdmin = permissionName === 'Admin' || isDev;
-  const isPro = permissionName === 'Pro' || isAdmin || isDev; // Um "Pro" pode ser Pro, Admin ou Dev
+  const isAdmin = permissionName === 'Admin';
+  const isProf = permissionName === 'Prof' || isAdmin;
+  const isPro = permissionName === 'Pro' || isProf || isAdmin; // Um "Pro" pode ser Pro, Admin ou Dev
 
   // Adicionado log para depurar as flags de permissão
-  console.log('Permissões do usuário:', { name: permissionName, isAdmin, isDev, isPro });
+  console.log('Permissões do usuário:', { name: permissionName, isProf, isAdmin, isPro });
 
   return {
     name: permissionName,
+    isProf,
     isAdmin,
-    isDev,
     isPro,
   };
 };
 
 export const requireAdmin = async (userId: string): Promise<boolean> => {
   const permissions = await checkUserPermissions(userId);
-  return permissions.isAdmin;
+  return permissions.isProf;
 };
 
 // Esta função agora está correta e corresponde à permissão 'isPro'.
@@ -137,5 +137,5 @@ export const requireProAccess = async (userId: string): Promise<boolean> => {
 // Esta função é o que você precisa para o componente AdminCompanies.
 export const requireDevAccess = async (userId: string): Promise<boolean> => {
   const permissions = await checkUserPermissions(userId);
-  return permissions.isDev;
+  return permissions.isAdmin;
 };

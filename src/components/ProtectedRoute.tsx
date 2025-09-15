@@ -7,8 +7,8 @@ import { showError } from '@/utils/toast';
 
 interface ProtectedRouteProps {
   children: React.ReactNode;
-  requiredPermission?: 'Free' | 'Pro' | 'Admin' | 'Dev';
-  requiredFeature?: 'pro' | 'admin' | 'content' | 'users' | 'dev';
+  requiredPermission?: 'Free' | 'Pro' | 'Prof' | 'Admin';
+  requiredFeature?: 'pro' | 'prof' | 'content' | 'users' | 'admin';
 }
 
 export const ProtectedRoute = ({
@@ -40,23 +40,23 @@ export const ProtectedRoute = ({
           case 'pro':
             access = permissions.isPro;
             break;
-          case 'admin':
-            access = permissions.isAdmin;
+          case 'prof':
+            access = permissions.isProf;
             break;
           case 'content':
-            access = permissions.isAdmin;
+            access = permissions.isProf;
             break;
           case 'users':
-            access = permissions.isAdmin;
+            access = permissions.isProf;
             break;
-          case 'dev':
-            access = permissions.isDev;
+          case 'admin':
+            access = permissions.isAdmin;
             break;
           default:
             access = false;
         }
       } else {
-        const permissionLevels = ['Free', 'Pro', 'Admin', 'Dev'];
+        const permissionLevels = ['Free', 'Pro', 'Prof', 'Admin'];
         const userLevel = permissionLevels.indexOf(permissions.name);
         const requiredLevel = permissionLevels.indexOf(requiredPermission);
         

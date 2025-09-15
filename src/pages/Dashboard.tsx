@@ -37,7 +37,7 @@ const Dashboard = () => {
 
   return (
     <div className="space-y-8">
-      <h1 className="text-3xl font-bold">Painel JOTA ENEM</h1>
+      <h1 className="text-3xl font-bold">JOTA ENEM</h1>
       
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         {/* Card Notícias - Disponível para todos */}
@@ -181,7 +181,7 @@ const Dashboard = () => {
         )}
 
         {/* Cards ADMIN - Apenas para Admin e Dev */}
-        {userPermissions?.isAdmin && (
+        {userPermissions?.isProf && (
           <>
             {/* Card Cadastro de Usuário */}
             <Link to="/user-create" className="transform hover:-translate-y-1 transition-transform duration-300">
@@ -231,7 +231,7 @@ const Dashboard = () => {
         )}
 
         {/* Cards DEV - Apenas para Dev */}
-        {userPermissions?.isDev && (
+        {userPermissions?.isAdmin && (
           <>
             {/* Card Admin Permissões */}
             <Link to="/admin/permissoes" className="transform hover:-translate-y-1 transition-transform duration-300">

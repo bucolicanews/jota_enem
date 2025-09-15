@@ -5,7 +5,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom'; // <--- Adicionado useParams
 import { showSuccess, showError } from '@/utils/toast';
 import { Pencil, Trash2, Loader2, Shield } from 'lucide-react';
 import type { User } from '@supabase/supabase-js';
@@ -13,6 +13,7 @@ import { getPermissionStyle } from '@/utils/permissionStyles';
 
 const Profile = () => {
   const navigate = useNavigate();
+  const { id } = useParams(); // <--- Obtém o ID da URL
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
   const [uploading, setUploading] = useState(false);
@@ -33,24 +34,26 @@ const Profile = () => {
 
   useEffect(() => {
     const fetchProfile = async () => {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) {
+      const { data: { user: loggedInUser } } = await supabase.auth.getUser();
+      if (!loggedInUser) {
         navigate('/login');
         return;
       }
-      setUser(user);
+      setUser(loggedInUser);
+
+      // Determina o ID do perfil a ser buscado: o ID da URL ou o ID do usuário logado
+      const profileIdToFetch = id || loggedInUser.id;
 
       try {
-        // Buscar o perfil do usuário
         const { data: profile, error: profileError } = await supabase
           .from('cliente')
-          .select('nome, apelido, avatar_url, permissao_id')
-          .eq('id', user.id)
+          .select('nome, apelido, avatar_url, permissao:permissao_id(nome)')
+          .eq('id', profileIdToFetch)
           .single();
 
         if (profileError) {
           console.error('Erro ao carregar perfil:', profileError);
-          showError('Não foi possível carregar seu perfil.');
+          showError('Não foi possível carregar o perfil.');
           setPermissaoNome('Usuário');
           return;
         }
@@ -60,27 +63,8 @@ const Profile = () => {
           setApelido(profile.apelido || '');
           setAvatarUrl(profile.avatar_url || '');
 
-          // Buscar o nome da permissão CORRETAMENTE
-          if (profile.permissao_id) {
-            const { data: permissao, error: permissaoError } = await supabase
-              .from('permissoes')
-              .select('nome')
-              .eq('id', profile.permissao_id)
-              .single();
-
-            console.log('DEBUG - Permissão buscada:', {
-              permissao_id: profile.permissao_id,
-              permissao_encontrada: permissao,
-              error: permissaoError
-            });
-
-            if (!permissaoError && permissao) {
-              setPermissaoNome(permissao.nome);
-              console.log('DEBUG - Permissão definida:', permissao.nome);
-            } else {
-              console.error('Erro ao carregar permissão:', permissaoError);
-              setPermissaoNome('Usuário');
-            }
+          if (profile.permissao && profile.permissao.nome) {
+            setPermissaoNome(profile.permissao.nome);
           } else {
             setPermissaoNome('Usuário');
           }
@@ -94,16 +78,18 @@ const Profile = () => {
     };
 
     fetchProfile();
-  }, [navigate]);
+  }, [navigate, id]); // <--- Adicionado 'id' nas dependências para re-executar a busca quando a URL mudar
 
   const handleUpdateProfile = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!user) return;
 
+    const profileIdToUpdate = id || user.id;
+
     const { error } = await supabase
       .from('cliente')
       .update({ nome, apelido })
-      .eq('id', user.id);
+      .eq('id', profileIdToUpdate);
 
     if (error) {
       showError('Erro ao atualizar o perfil.');
@@ -124,7 +110,7 @@ const Profile = () => {
         return;
     }
     const fileExt = file.name.split('.').pop();
-    const filePath = `${user.id}/${Date.now()}.${fileExt}`;
+    const filePath = `${id || user.id}/${Date.now()}.${fileExt}`;
 
     setUploading(true);
 
@@ -149,10 +135,12 @@ const Profile = () => {
 
     const publicUrl = data.publicUrl;
 
+    const profileIdToUpdate = id || user.id;
+
     const { error: updateError } = await supabase
       .from('cliente')
       .update({ avatar_url: publicUrl })
-      .eq('id', user.id);
+      .eq('id', profileIdToUpdate);
 
     if (updateError) {
       showError('Erro ao salvar a nova foto.');
@@ -179,7 +167,9 @@ const Profile = () => {
         return;
     }
 
-    const { error: updateError } = await supabase.from('cliente').update({ avatar_url: null }).eq('id', user.id);
+    const profileIdToUpdate = id || user.id;
+
+    const { error: updateError } = await supabase.from('cliente').update({ avatar_url: null }).eq('id', profileIdToUpdate);
     if (updateError) {
         showError('Erro ao remover a foto do perfil.');
     } else {
@@ -198,8 +188,8 @@ const Profile = () => {
     <div className="flex justify-center">
       <Card className="w-full max-w-md">
         <CardHeader>
-          <CardTitle className="text-2xl">Meu Perfil</CardTitle>
-          <CardDescription>Atualize suas informações pessoais e de chat.</CardDescription>
+          <CardTitle className="text-2xl">{id ? 'Editar Perfil' : 'Meu Perfil'}</CardTitle>
+          <CardDescription>Atualize as informações pessoais e de chat.</CardDescription>
         </CardHeader>
         <CardContent>
           <div className="space-y-2 flex flex-col items-center mb-6">
@@ -229,8 +219,6 @@ const Profile = () => {
             </div>
             <input type="file" ref={fileInputRef} className="hidden" accept="image/png, image/jpeg" onChange={handleAvatarUpload} disabled={uploading} />
           </div>
-
-          {/* Exibir permissão do usuário com cores elegantes */}
           <div className={`mb-6 p-3 rounded-lg flex items-center gap-2 border ${permissionStyle.bgColor} ${permissionStyle.borderColor}`}>
             <Shield className={`h-5 w-5 ${permissionStyle.iconColor}`} />
             <div>
@@ -240,7 +228,6 @@ const Profile = () => {
               </p>
             </div>
           </div>
-
           <form onSubmit={handleUpdateProfile} className="space-y-6">
             <div className="space-y-2">
               <Label htmlFor="email">Email</Label>

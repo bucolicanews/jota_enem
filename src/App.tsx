@@ -23,21 +23,10 @@ function App() {
   return (
     <Router>
       <Routes>
-        {/* ======================================= */}
-        {/* === Rotas de Acesso Público e Comum === */}
-        {/* ======================================= */}
-        {/* Rota inicial da aplicação */}
         <Route path="/" element={<Home />} />
-        {/* Rota para o formulário de login */}
         <Route path="/login" element={<Login />} />
-        {/* Rota para redefinição de senha, acessível via link do e-mail */}
         <Route path="/reset-password" element={<UpdatePassword />} />
         
-        {/* ======================================== */}
-        {/* === Rotas Protegidas (Nível Free) === */}
-        {/* === Acessíveis para todos os usuários logados */}
-        {/* ======================================== */}
-        {/* Rota para o painel principal do usuário */}
         <Route path="/dashboard" element={
           <MainLayout title="Dashboard">
             <ProtectedRoute>
@@ -45,7 +34,6 @@ function App() {
             </ProtectedRoute>
           </MainLayout>
         } />
-        {/* Rota para as configurações de perfil do usuário */}
         <Route path="/perfil" element={
           <MainLayout title="Meu Perfil">
             <ProtectedRoute>
@@ -53,7 +41,6 @@ function App() {
             </ProtectedRoute>
           </MainLayout>
         } />
-        {/* Rota para a seção de notícias e vídeos */}
         <Route path="/noticias" element={
           <MainLayout title="Notícias e Vídeos">
             <ProtectedRoute>
@@ -61,7 +48,6 @@ function App() {
             </ProtectedRoute>
           </MainLayout>
         } />
-        {/* Rota para o fórum principal */}
         <Route path="/forum" element={
           <MainLayout title="Fórum" useContainer={false}>
             <ProtectedRoute>
@@ -69,7 +55,6 @@ function App() {
             </ProtectedRoute>
           </MainLayout>
         } />
-        {/* Rota para tópicos específicos do fórum */}
         <Route path="/forum/:topicId" element={
           <MainLayout title="Fórum" useContainer={false}>
             <ProtectedRoute>
@@ -77,7 +62,6 @@ function App() {
             </ProtectedRoute>
           </MainLayout>
         } />
-        {/* Rota para o chat da turma */}
         <Route path="/chat" element={
           <MainLayout title="Chat da Turma" useContainer={false}>
             <ProtectedRoute>
@@ -86,11 +70,6 @@ function App() {
           </MainLayout>
         } />
 
-        {/* ===================================== */}
-        {/* === Rotas Protegidas (Nível Pro) === */}
-        {/* === Acessíveis para Pro, Admin e Dev */}
-        {/* ===================================== */}
-        {/* Rota para a gestão de documentos */}
         <Route path="/documentos" element={
           <MainLayout title="Meus Documentos">
             <ProtectedRoute requiredPermission="Pro">
@@ -98,7 +77,6 @@ function App() {
             </ProtectedRoute>
           </MainLayout>
         } />
-        {/* Rota para a gestão de modelos de IA e chaves de API */}
         <Route path="/language-models" element={
           <MainLayout title="Modelos de IA">
             <ProtectedRoute requiredPermission="Pro">
@@ -107,11 +85,6 @@ function App() {
           </MainLayout>
         } />
         
-        {/* ======================================= */}
-        {/* === Rotas Protegidas (Nível Admin) === */}
-        {/* === Acessíveis para Admin e Dev */}
-        {/* ======================================= */}
-        {/* Rota para criar novos usuários */}
         <Route path="/user-create" element={
           <MainLayout title="Cadastrar Usuário">
             <ProtectedRoute requiredPermission="Admin">
@@ -119,7 +92,6 @@ function App() {
             </ProtectedRoute>
           </MainLayout>
         } />
-        {/* Rota para a gestão de notícias pelo admin */}
         <Route path="/admin/news" element={
           <MainLayout title="Admin - Notícias">
             <ProtectedRoute requiredPermission="Admin">
@@ -127,7 +99,6 @@ function App() {
             </ProtectedRoute>
           </MainLayout>
         } />
-        {/* Rota para a gestão de perfis de usuários */}
         <Route path="/admin/profiles" element={
           <MainLayout title="Admin - Perfis">
             <ProtectedRoute requiredPermission="Admin">
@@ -135,12 +106,13 @@ function App() {
             </ProtectedRoute>
           </MainLayout>
         } />
-
-        {/* ==================================== */}
-        {/* === Rotas Protegidas (Nível Dev) === */}
-        {/* === Acessíveis apenas para Dev */}
-        {/* ==================================== */}
-        {/* Rota para a gestão de empresas */}
+        <Route path="/admin/profiles/:id" element={
+          <MainLayout title="Admin - Editar Perfil">
+            <ProtectedRoute requiredPermission="Admin">
+              <Profile />
+            </ProtectedRoute>
+          </MainLayout>
+        } />
         <Route path="/admin/companies" element={
           <MainLayout title="Admin - Empresas">
             <ProtectedRoute requiredPermission="Dev">
@@ -148,7 +120,6 @@ function App() {
             </ProtectedRoute>
           </MainLayout>
         } />
-        {/* Rota para a gestão de permissões */}
         <Route path="/admin/permissoes" element={
           <MainLayout title="Admin - Permissões">
             <ProtectedRoute requiredPermission="Dev">
@@ -157,10 +128,6 @@ function App() {
           </MainLayout>
         } />
 
-        {/* ======================================== */}
-        {/* === Rota de Erro (página 404) === */}
-        {/* ======================================== */}
-        {/* Rota genérica para qualquer URL não encontrada */}
         <Route path="*" element={<NotFound />} />
       </Routes>
       <Toaster />
