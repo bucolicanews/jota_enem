@@ -11,7 +11,7 @@ import { showSuccess, showError } from '@/utils/toast';
 import { Loader2, PlusCircle, Pencil, Trash2, Shield } from 'lucide-react';
 import type { User } from '@supabase/supabase-js';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
-import { requireAdmin } from '@/utils/permissions';
+import { requireAdmin, requireDevAccess } from '@/utils/permissions';
 
 const AdminPermissoes = () => {
   const navigate = useNavigate();
@@ -46,7 +46,7 @@ const AdminPermissoes = () => {
       }
       setUser(user);
 
-      const hasAccess = await requireAdmin(user.id);
+      const hasAccess = await requireDevAccess(user.id);
       if (!hasAccess) {
         showError('Acesso negado. Apenas administradores podem gerenciar permissões.');
         navigate('/dashboard');

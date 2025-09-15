@@ -8,7 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { showSuccess, showError } from '@/utils/toast';
-import { Loader2, Pencil, User as UserIcon, Ban, CheckCircle2 } from 'lucide-react';
+import { Loader2, Pencil, User as UserIcon, Ban, CheckCircle2, RefreshCw } from 'lucide-react';
 import type { User as SupabaseUser } from '@supabase/supabase-js';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { requireAdmin } from '@/utils/permissions';
@@ -20,12 +20,13 @@ const AdminProfiles = () => {
   const [profiles, setProfiles] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [checkingPermissions, setCheckingPermissions] = useState(true);
 
   const fetchProfiles = useCallback(async () => {
     setLoading(true);
     const { data, error } = await supabase
       .from('cliente')
-      .select('*')
+      .select('*, permissao:permissao_id(*)')
       .order('nome', { ascending: true });
 
     if (error) {
@@ -47,24 +48,106 @@ const AdminProfiles = () => {
       setUser(user);
 
       const hasAccess = await requireAdmin(user.id);
+
       if (!hasAccess) {
         showError('Acesso negado. Você não tem permissões de administrador.');
         navigate('/dashboard');
-        return;
+      } else {
+        setHasAdminAccess(true);
+        fetchProfiles();
       }
-      
-      setHasAdminAccess(true);
-      fetchProfiles();
+
+      setCheckingPermissions(false);
     };
     checkAdmin();
   }, [navigate, fetchProfiles]);
 
+  const handleResetPassword = async (email) => {
+    setIsSubmitting(true);
+    try {
+      const { data, error } = await supabase.auth.resetPasswordForEmail(email, {
+        redirectTo: `${window.location.origin}/reset-password`,
+      });
+      
+      if (error) {
+        showError(`Erro ao enviar e-mail de redefinição de senha: ${error.message}`);
+      } else {
+        showSuccess('E-mail de redefinição de senha enviado com sucesso!');
+      }
+    } catch (error) {
+      showError('Erro ao enviar e-mail de redefinição de senha.');
+      console.error('Reset password error:', error);
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  if (checkingPermissions) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <Loader2 className="h-8 w-8 animate-spin" />
+      </div>
+    );
+  }
+
   if (!hasAdminAccess) {
-    return <div>Verificando permissões...</div>;
+    return null;
   }
 
   return (
-    <div>Admin Profiles Content</div>
+    <main className="space-y-8 p-4 md:p-8">
+      <Card>
+        <CardHeader>
+          <CardTitle>Gerenciamento de Perfis</CardTitle>
+          <CardDescription>Gerencie todos os usuários e suas permissões.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          {loading ? (
+            <div className="flex justify-center items-center py-8">
+              <Loader2 className="h-8 w-8 animate-spin text-gray-500" />
+            </div>
+          ) : profiles.length > 0 ? (
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Nome</TableHead>
+                  <TableHead>E-mail</TableHead>
+                  <TableHead>Permissão</TableHead>
+                  <TableHead>Ações</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {profiles.map((profile) => (
+                  <TableRow key={profile.id}>
+                    <TableCell className="font-medium">{profile.nome}</TableCell>
+                    <TableCell>{profile.email}</TableCell>
+                    <TableCell>{profile.permissao.nome}</TableCell>
+                    <TableCell className="space-x-1">
+                      <Button variant="ghost" size="icon">
+                        <Pencil className="h-4 w-4 text-blue-500" />
+                      </Button>
+                      <Button variant="ghost" size="icon">
+                        <Ban className="h-4 w-4 text-red-500" />
+                      </Button>
+                      <Button 
+                        variant="ghost" 
+                        size="icon" 
+                        onClick={() => handleResetPassword(profile.email)}
+                        disabled={isSubmitting}
+                      >
+                        <RefreshCw className="h-4 w-4 text-purple-500" />
+                      </Button>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          ) : (
+            <p className="text-center text-gray-500 py-8">Nenhum perfil encontrado.</p>
+          )}
+        </CardContent>
+      </Card>
+    </main>
   );
 };
 

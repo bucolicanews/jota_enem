@@ -103,7 +103,7 @@ export const checkUserPermissions = async (userId: string): Promise<UserPermissi
 
   const isDev = permissionName === 'Dev';
   const isAdmin = permissionName === 'Admin' || isDev;
-  const isPro = permissionName === 'Pro' || isAdmin;
+  const isPro = permissionName === 'Pro' || isAdmin || isDev; // Um "Pro" pode ser Pro, Admin ou Dev
 
   // Adicionado log para depurar as flags de permissão
   console.log('Permissões do usuário:', { name: permissionName, isAdmin, isDev, isPro });
@@ -121,12 +121,21 @@ export const requireAdmin = async (userId: string): Promise<boolean> => {
   return permissions.isAdmin;
 };
 
+// Esta função agora está correta e corresponde à permissão 'isPro'.
 export const requireContentManager = async (userId: string): Promise<boolean> => {
   const permissions = await checkUserPermissions(userId);
   return permissions.isPro;
 };
 
+// Esta função também corresponde à permissão 'isPro', a menos que 'ContentManager' seja um nível de acesso diferente no futuro. Se forem o mesmo, você pode manter apenas uma.
 export const requireProAccess = async (userId: string): Promise<boolean> => {
   const permissions = await checkUserPermissions(userId);
   return permissions.isPro;
+};
+
+// Adição da função para verificar se o usuário é um 'Dev'
+// Esta função é o que você precisa para o componente AdminCompanies.
+export const requireDevAccess = async (userId: string): Promise<boolean> => {
+  const permissions = await checkUserPermissions(userId);
+  return permissions.isDev;
 };
