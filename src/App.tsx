@@ -12,6 +12,7 @@ import Chat from './pages/Chat';
 import Forum from './pages/Forum';
 import News from './pages/News';
 import AdminNews from './pages/AdminNews';
+import AdminNewsAdmin from './pages/AdminNewsAdmin';
 import AdminProfiles from './pages/AdminProfiles';
 import AdminCompanies from './pages/AdminCompanies';
 import AdminPermissoes from './pages/AdminPermissoes';
@@ -49,6 +50,9 @@ function App() {
             </ProtectedRoute>
           </MainLayout>
         } />
+
+
+        
         <Route path="/forum" element={
           <MainLayout title="Fórum" useContainer={false}>
             <ProtectedRoute>
@@ -118,6 +122,13 @@ function App() {
           <MainLayout title="Admin - Notícias">
             <ProtectedRoute requiredPermission="Prof">
               <AdminNews />
+            </ProtectedRoute>
+          </MainLayout>
+        } />
+        <Route path="/admin/newsAdmin" element={
+          <MainLayout title="Admin - Notícias">
+            <ProtectedRoute requiredPermission="Admin">
+              <AdminNewsAdmin />
             </ProtectedRoute>
           </MainLayout>
         } />

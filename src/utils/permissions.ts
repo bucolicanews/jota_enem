@@ -111,3 +111,7 @@ export const requireDevAccess=async(userId:string):Promise<boolean>=>{
 const permissions=await checkUserPermissions(userId);
 return permissions.isAdmin;
 };
+export const requireProfOnly = async (userId: string): Promise<boolean> => {
+const permissions = await checkUserPermissions(userId);
+return permissions.name === 'Prof';
+};

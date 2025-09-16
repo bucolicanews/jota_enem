@@ -177,7 +177,7 @@ const Dashboard = () => {
           <Link to="/admin/news" className="transform hover:-translate-y-1 transition-transform duration-300">
             <Card className="bg-purple-100 hover:bg-red-200 h-full hover:shadow-xl transition-shadow duration-300">
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-base font-semibold">Admin Notícias e Vídeos</CardTitle>
+                <CardTitle className="text-base font-semibold">Prof. Video e Notícias</CardTitle>
                 <Newspaper className="h-5 w-5 text-red-600" />
               </CardHeader>
               <CardContent>
@@ -194,15 +194,28 @@ const Dashboard = () => {
         {/* ========================================= */}
         {userPermissions?.isAdmin && (
           <>
+             <Link to="/admin/newsAdmin" className="transform hover:-translate-y-1 transition-transform duration-300">
+            <Card className="bg-amber-100 hover:bg-red-200 h-full hover:shadow-xl transition-shadow duration-300">
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-base font-semibold">Vídeos e Notícias</CardTitle>
+                <Newspaper className="h-5 w-5 text-red-600" />
+              </CardHeader>
+              <CardContent>
+                <p className="text-sm text-muted-foreground">
+                  Gerenciar notícias e vídeos dos Professores e Outros Administradores
+                </p>
+              </CardContent>
+            </Card>
+          </Link>
             <Link to="/admin/profiles" className="transform hover:-translate-y-1 transition-transform duration-300">
               <Card className="bg-amber-100 hover:bg-red-200 h-full hover:shadow-xl transition-shadow duration-300">
                 <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                  <CardTitle className="text-base font-semibold">Gerenciar Usuários</CardTitle>
+                  <CardTitle className="text-base font-semibold">Lista de usuários e Redefinir Senha</CardTitle>
                   <Users className="h-5 w-5 text-yellow-600" />
                 </CardHeader>
                 <CardContent>
                   <p className="text-sm text-muted-foreground">
-                    Gerenciar usuários, permissões e empresas.
+                    Lista de usuários e Redefinição de Senha.
                   </p>
                 </CardContent>
               </Card>
@@ -225,7 +238,7 @@ const Dashboard = () => {
             <Link to="/admin/companies" className="transform hover:-translate-y-1 transition-transform duration-300">
               <Card className="bg-amber-100 hover:bg-red-200 h-full hover:shadow-xl transition-shadow duration-300">
                 <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                  <CardTitle className="text-base font-semibold">Gerenciar Empresas</CardTitle>
+                  <CardTitle className="text-base font-semibold">Lista e Empresas e redefinição de Senha</CardTitle>
                   <Building2 className="h-5 w-5 text-orange-600" />
                 </CardHeader>
                 <CardContent>
