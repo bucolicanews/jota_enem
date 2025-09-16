@@ -1,10 +1,12 @@
 import { useEffect, useState, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
+import { useNavigate } from 'react-router-dom';
 import { NewsCard } from '@/components/NewsCard';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { AlertTriangle } from 'lucide-react';
-import { Badge } from '@/components/ui/badge'; // Importa o componente Badge
+import { Badge } from '@/components/ui/badge';
+import { checkUserPermissions, UserPermissions } from '@/utils/permissions';
 
 interface NewsItem {
   id: string;
@@ -18,9 +20,11 @@ interface NewsItem {
 }
 
 const News = () => {
+  const navigate = useNavigate();
   const [items, setItems] = useState<NewsItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [userPermissions, setUserPermissions] = useState<UserPermissions | null>(null);
 
   const fetchNewsFromDb = useCallback(async () => {
     setLoading(true);
@@ -41,11 +45,31 @@ const News = () => {
   }, []);
 
   useEffect(() => {
+    const fetchUserData = async () => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (user) {
+        const permissions = await checkUserPermissions(user.id);
+        setUserPermissions(permissions);
+      }
+    };
+    fetchUserData();
     fetchNewsFromDb();
   }, [fetchNewsFromDb]);
 
   return (
-    <main>
+    <main className="space-y-8">
+      <div className="flex flex-col md:flex-row md:items-center md:justify-between mb-8">
+        <h1 className="text-3xl font-bold">Conteúdo do JOTA ENEM</h1>
+        {userPermissions?.isProf && (
+          <Badge
+            onClick={() => navigate('/admin/news')}
+            className="cursor-pointer bg-red-500 hover:bg-red-600 transition-colors mt-2 md:mt-0"
+          >
+            Adicionar novo conteúdo
+          </Badge>
+        )}
+      </div>
+
       <p className="text-xl text-gray-600 mb-8">
         Fique por dentro das últimas notícias, dicas e vídeos sobre o ENEM.
       </p>
@@ -83,9 +107,9 @@ const News = () => {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {items.map((item) => (
             <div key={item.id} className="relative">
-              {/* Adiciona a tag de tipo aqui */}
               <Badge 
-                className={`absolute top-2 right-2 z-10 text-xs px-2 py-1 ${item.type === 'video' ? 'bg-red-500 hover:bg-red-600' : 'bg-blue-500 hover:bg-blue-600'}`}>
+                className={`absolute top-2 right-2 z-10 text-xs px-2 py-1 ${item.type === 'video' ? 'bg-red-500 hover:bg-red-600' : 'bg-blue-500 hover:bg-blue-600'}`}
+              >
                 {item.type === 'news' ? 'Notícia' : 'Vídeo'}
               </Badge>
               <NewsCard item={item} />

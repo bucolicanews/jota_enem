@@ -38,7 +38,7 @@ export const getPermissionStyle = (permissionName: string): PermissionStyle => {
     default:
       return {
         color: 'text-gray-900',
-        bgColor: 'bg-red-100',
+        bgColor: 'bg-green-100',
         borderColor: 'border-gray-300',
         iconColor: 'text-gray-600'
       };

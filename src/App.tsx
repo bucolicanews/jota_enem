@@ -18,6 +18,7 @@ import AdminPermissoes from './pages/AdminPermissoes';
 import UserCreate from './pages/UserCreate';
 import UpdatePassword from './pages/UpdatePassword';
 import NotFound from './pages/NotFound';
+import ForumFree from './pages/ForumFree';
 
 function App() {
   return (
@@ -62,6 +63,27 @@ function App() {
             </ProtectedRoute>
           </MainLayout>
         } />
+           <Route path="/forumfree" element={
+          <MainLayout title="Fórum" useContainer={false}>
+            <ProtectedRoute>
+              <ForumFree />
+            </ProtectedRoute>
+          </MainLayout>
+        } />
+        <Route path="/forumfree/:topicId" element={
+          <MainLayout title="Fórum" useContainer={false}>
+            <ProtectedRoute>
+              <ForumFree />
+            </ProtectedRoute>
+          </MainLayout>
+        } />
+        <Route path="/forumfree/:topicId" element={
+          <MainLayout title="Fórum" useContainer={false}>
+            <ProtectedRoute>
+              <ForumFree />
+            </ProtectedRoute>
+          </MainLayout>
+        } />
         <Route path="/chat" element={
           <MainLayout title="Chat da Turma" useContainer={false}>
             <ProtectedRoute>
@@ -94,7 +116,7 @@ function App() {
         } />
         <Route path="/admin/news" element={
           <MainLayout title="Admin - Notícias">
-            <ProtectedRoute requiredPermission="Admin">
+            <ProtectedRoute requiredPermission="Prof">
               <AdminNews />
             </ProtectedRoute>
           </MainLayout>
@@ -115,14 +137,14 @@ function App() {
         } />
         <Route path="/admin/companies" element={
           <MainLayout title="Admin - Empresas">
-            <ProtectedRoute requiredPermission="Dev">
+            <ProtectedRoute requiredPermission="Admin">
               <AdminCompanies />
             </ProtectedRoute>
           </MainLayout>
         } />
         <Route path="/admin/permissoes" element={
           <MainLayout title="Admin - Permissões">
-            <ProtectedRoute requiredPermission="Dev">
+            <ProtectedRoute requiredPermission="Admin">
               <AdminPermissoes />
             </ProtectedRoute>
           </MainLayout>
