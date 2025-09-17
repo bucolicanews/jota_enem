@@ -14,6 +14,7 @@ import News from './pages/News';
 import AdminNews from './pages/AdminNews';
 import AdminNewsAdmin from './pages/AdminNewsAdmin';
 import AdminProfiles from './pages/AdminProfiles';
+import AdminRedefinirSenha from './pages/AdminRedefinirSenha';
 import AdminCompanies from './pages/AdminCompanies';
 import AdminPermissoes from './pages/AdminPermissoes';
 import UserCreate from './pages/UserCreate';
@@ -143,6 +144,20 @@ function App() {
           <MainLayout title="Admin - Editar Perfil">
             <ProtectedRoute requiredPermission="Admin">
               <Profile />
+            </ProtectedRoute>
+          </MainLayout>
+        } />
+          <Route path="/admin/redefinir-senha" element={
+          <MainLayout title="Admin - Redefinir Senha">
+            <ProtectedRoute requiredPermission="Admin">
+              <AdminRedefinirSenha />
+            </ProtectedRoute>
+          </MainLayout>
+        } />
+        <Route path="/admin/redefinir-senha/:id" element={
+          <MainLayout title="Admin - Editar Senha">
+            <ProtectedRoute requiredPermission="Admin">
+              <AdminRedefinirSenha />
             </ProtectedRoute>
           </MainLayout>
         } />

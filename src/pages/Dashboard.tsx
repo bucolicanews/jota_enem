@@ -210,12 +210,25 @@ const Dashboard = () => {
             <Link to="/admin/profiles" className="transform hover:-translate-y-1 transition-transform duration-300">
               <Card className="bg-amber-100 hover:bg-red-200 h-full hover:shadow-xl transition-shadow duration-300">
                 <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                  <CardTitle className="text-base font-semibold">Lista de usuários e Redefinir Senha</CardTitle>
-                  <Users className="h-5 w-5 text-yellow-600" />
+                  <CardTitle className="text-base font-semibold">Atualizar Perfis dos Usuários</CardTitle>
+                  <KeyRound className="h-5 w-5 text-yellow-600" />
                 </CardHeader>
                 <CardContent>
                   <p className="text-sm text-muted-foreground">
-                    Lista de usuários e Redefinição de Senha.
+                    Atualize os Perfis dos Usuários.
+                  </p>
+                </CardContent>
+              </Card>
+            </Link>
+             <Link to="/admin/redefinir-senha" className="transform hover:-translate-y-1 transition-transform duration-300">
+              <Card className="bg-amber-100 hover:bg-red-200 h-full hover:shadow-xl transition-shadow duration-300">
+                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                  <CardTitle className="text-base font-semibold">Redefinir Senha de Usuário</CardTitle>
+                  <KeyRound className="h-5 w-5 text-yellow-600" />
+                </CardHeader>
+                <CardContent>
+                  <p className="text-sm text-muted-foreground">
+                    Envie Por Email as Senhas dos Usuários.
                   </p>
                 </CardContent>
               </Card>
