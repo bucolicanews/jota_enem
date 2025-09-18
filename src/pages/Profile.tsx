@@ -3,6 +3,8 @@ import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Switch } from '@/components/ui/switch';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { useNavigate, useParams } from 'react-router-dom';
@@ -11,6 +13,16 @@ import { Pencil, Trash2, Loader2, Shield } from 'lucide-react';
 import type { User } from '@supabase/supabase-js';
 import { getPermissionStyle } from '@/utils/permissionStyles';
 import { getPermissaoUsuario } from '@/utils/permissions';
+
+interface Permissao {
+  id: string;
+  nome: string;
+}
+
+interface Empresa {
+  id: string;
+  nome: string;
+}
 
 const Profile = () => {
   const navigate = useNavigate();
@@ -23,6 +35,14 @@ const Profile = () => {
   const [avatarUrl, setAvatarUrl] = useState('');
   const [permissaoNome, setPermissaoNome] = useState<string>('Carregando...');
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  // Novos estados para os campos adicionais
+  const [nivelDificuldade, setNivelDificuldade] = useState('iniciante');
+  const [permissaoSelecionadaId, setPermissaoSelecionadaId] = useState('');
+  const [empresaSelecionadaId, setEmpresaSelecionadaId] = useState('');
+  const [bloqueado, setBloqueado] = useState(false);
+  const [permissoes, setPermissoes] = useState<Permissao[]>([]);
+  const [empresas, setEmpresas] = useState<Empresa[]>([]);
 
   const getInitials = (name: string | null | undefined) => {
     if (!name) return '..';
@@ -44,16 +64,14 @@ const Profile = () => {
       }
       setUser(loggedInUser);
 
-      // Busque a permissão do usuário logado para decidir se ele pode editar
       const loggedInUserPermission = await getPermissaoUsuario(loggedInUser.id);
-      
-      // Decidir qual perfil buscar: o próprio ou o da URL
       const profileIdToFetch = id || loggedInUser.id;
 
       try {
+        // Fetch do perfil com todos os campos necessários
         const { data: profile, error: profileError } = await supabase
           .from('cliente')
-          .select('nome, apelido, avatar_url, permissao:permissao_id(nome)')
+          .select('nome, apelido, avatar_url, permissao:permissao_id(id, nome), nivel_dificuldade, cod_empresa')
           .eq('id', profileIdToFetch)
           .single();
 
@@ -69,14 +87,29 @@ const Profile = () => {
           setNome(profile.nome || '');
           setApelido(profile.apelido || '');
           setAvatarUrl(profile.avatar_url || '');
+          setNivelDificuldade(profile.nivel_dificuldade || 'iniciante');
+          setPermissaoSelecionadaId(profile.permissao?.id || '');
+          setEmpresaSelecionadaId(profile.cod_empresa || '');
+          // Supondo que 'bloqueado' seja um campo na tabela 'cliente'
+          setBloqueado(profile.bloqueado || false);
 
-          // Se a página é de edição de outro usuário, a permissão exibida é a do perfil
           if (id && profile.permissao && profile.permissao.nome) {
             setPermissaoNome(profile.permissao.nome);
           } else {
             setPermissaoNome(loggedInUserPermission);
           }
         }
+
+        // Fetch de opções de seleção (permissões e empresas)
+        const { data: permissoesData, error: permissoesError } = await supabase.from('permissoes').select('id, nome');
+        const { data: empresasData, error: empresasError } = await supabase.from('empresa').select('id, nome');
+
+        if (permissoesError) console.error('Erro ao buscar permissões:', permissoesError);
+        else setPermissoes(permissoesData || []);
+
+        if (empresasError) console.error('Erro ao buscar empresas:', empresasError);
+        else setEmpresas(empresasData || []);
+
       } catch (error) {
         console.error('Erro no fetch do perfil:', error);
       } finally {
@@ -94,9 +127,18 @@ const Profile = () => {
 
     const profileIdToUpdate = id || user.id;
 
+    // Atualiza o perfil na tabela 'cliente'
     const { error } = await supabase
       .from('cliente')
-      .update({ nome, apelido })
+      .update({
+        nome,
+        apelido,
+        nivel_dificuldade: nivelDificuldade,
+        permissao_id: permissaoSelecionadaId,
+        cod_empresa: empresaSelecionadaId,
+        bloqueado: bloqueado,
+        ativo: !bloqueado,
+      })
       .eq('id', profileIdToUpdate);
 
     if (error) {
@@ -187,7 +229,6 @@ const Profile = () => {
 
   const permissionStyle = getPermissionStyle(permissaoNome);
   const isMyProfile = !id || id === user?.id;
-  // Apenas edita se for o próprio perfil OU se o usuário logado for admin
   const canEdit = isMyProfile || permissaoNome === 'Admin';
 
   if (loading && !nome && !apelido) {
@@ -244,12 +285,48 @@ const Profile = () => {
             </div>
             <div className="space-y-2">
               <Label htmlFor="nome">Nome Completa</Label>
-              <Input id="nome" type="text" value={nome} onChange={(e) => setNome(e.target.value)} placeholder="Seu nome completo" disabled={!canEdit}/>
+              <Input id="nome" type="text" value={nome} onChange={(e) => setNome(e.target.value)} placeholder="Seu nome completo" disabled={!canEdit} />
             </div>
             <div className="space-y-2">
               <Label htmlFor="apelido">Apelido (para o chat)</Label>
-              <Input id="apelido" type="text" value={apelido} onChange={(e) => setApelido(e.target.value)} placeholder="Como você quer ser chamado no chat" disabled={!canEdit}/>
+              <Input id="apelido" type="text" value={apelido} onChange={(e) => setApelido(e.target.value)} placeholder="Como você quer ser chamado no chat" disabled={!canEdit} />
             </div>
+
+            {/* Campos adicionais */}
+            <div className="space-y-2">
+              <Label htmlFor="permissao_id">Permissão</Label>
+              <Select value={permissaoSelecionadaId} onValueChange={setPermissaoSelecionadaId} disabled={!canEdit}>
+                <SelectTrigger><SelectValue placeholder="Selecione a permissão" /></SelectTrigger>
+                <SelectContent>
+                  {permissoes.map(p => <SelectItem key={p.id} value={p.id}>{p.nome}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="cod_empresa">Empresa</Label>
+              <Select value={empresaSelecionadaId} onValueChange={setEmpresaSelecionadaId} disabled={!canEdit}>
+                <SelectTrigger><SelectValue placeholder="Selecione a empresa" /></SelectTrigger>
+                <SelectContent>
+                  {empresas.map(e => <SelectItem key={e.id} value={e.id}>{e.nome}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="nivel_dificuldade">Nível de Dificuldade</Label>
+              <Select value={nivelDificuldade} onValueChange={setNivelDificuldade} disabled={!canEdit}>
+                <SelectTrigger><SelectValue placeholder="Nível de Dificuldade" /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="iniciante">Iniciante</SelectItem>
+                  <SelectItem value="intermediario">Intermediário</SelectItem>
+                  <SelectItem value="avancado">Avançado</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="flex items-center space-x-2">
+              <Switch id="bloqueado" checked={bloqueado} onCheckedChange={setBloqueado} disabled={!canEdit} />
+              <Label htmlFor="bloqueado">Usuário Bloqueado</Label>
+            </div>
+
             {canEdit && (
               <Button type="submit" className="w-full" disabled={loading}>
                 {loading ? (
