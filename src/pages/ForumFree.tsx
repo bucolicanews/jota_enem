@@ -7,14 +7,13 @@ import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Input } from '@/components/ui/input';
 import { Loader2, MessageSquare, Search, Pencil, Trash2, Send, ArrowLeft } from 'lucide-react';
-import { CreateTopicDialog } from '@/components/CreateTopicDialog';
+import { CreateTopicDialogFree } from '@/components/ui/CreateTopicDialogFree';
 import { EditTopicDialog } from '@/components/EditTopicDialog';
 import { ResizablePanel, ResizablePanelGroup, ResizableHandle } from '@/components/ui/resizable';
 import { showSuccess, showError } from '@/utils/toast';
 import { cn } from '@/lib/utils';
 import type { User } from '@supabase/supabase-js';
 import { useIsMobile } from '@/hooks/use-mobile';
-
 import {
   Dialog,
   DialogContent,
@@ -52,21 +51,19 @@ const ForumFree = () => {
   const { topicId } = useParams<{ topicId?: string }>();
   const navigate = useNavigate();
   const [user, setUser] = useState<User | null>(null);
-  const [userPermission, setUserPermission] = useState(null); // Adicionado para armazenar a permissão
-  
+  const [userPermission, setUserPermission] = useState(null);
   const [topics, setTopics] = useState<Topic[]>([]);
   const [loadingTopics, setLoadingTopics] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
-
   const [selectedTopic, setSelectedTopic] = useState<Topic | null>(null);
   const [comments, setComments] = useState<Comment[]>([]);
   const [loadingTopicDetail, setLoadingTopicDetail] = useState(false);
   const [newComment, setNewComment] = useState('');
   const [isEditing, setIsEditing] = useState(false);
-
+  const [isCreateTopicDialogFreeOpen, setIsCreateTopicDialogFreeOpen] = useState(false);
+  const [isProPlanDialogOpen, setIsProPlanDialogOpen] = useState(false); // Novo estado para o popup Pro
   const isMobile = useIsMobile();
   const commentsEndRef = useRef<HTMLDivElement>(null);
-
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
   const [itemToDelete, setItemToDelete] = useState<'topic' | 'comment' | null>(null);
   const [commentToDeleteId, setCommentToDeleteId] = useState<string | null>(null);
@@ -79,51 +76,41 @@ const ForumFree = () => {
 
   const fetchTopics = useCallback(async () => {
     setLoadingTopics(true);
-    
     let topicsQuery = supabase
       .from('forum_topics')
       .select('id, user_id, title, created_at, forum_comments(count)')
       .order('created_at', { ascending: false });
-
     if (searchTerm.trim()) {
       topicsQuery = topicsQuery.ilike('title', `%${searchTerm.trim()}%`);
     }
-
     const { data: topicsData, error: topicsError } = await topicsQuery;
-
     if (topicsError) {
       console.error('Error fetching topics:', topicsError);
       showError('Não foi possível carregar os tópicos.');
       setLoadingTopics(false);
       return;
     }
-
     if (!topicsData || topicsData.length === 0) {
       setTopics([]);
       setLoadingTopics(false);
       return;
     }
-
     const userIds = [...new Set(topicsData.map((t: any) => t.user_id))];
     const { data: profilesData, error: profilesError } = await supabase
       .from('cliente')
       .select('id, nome, apelido, avatar_url')
       .in('id', userIds);
-
     if (profilesError) {
       console.error('Error fetching profiles:', profilesError);
     }
-
     const profilesById = (profilesData || []).reduce((acc: any, p: Profile) => {
       acc[p.id] = p;
       return acc;
     }, {});
-
     const topicsWithProfiles = topicsData.map((topic: any) => ({
       ...topic,
       cliente: profilesById[topic.user_id] || null,
     }));
-
     setTopics(topicsWithProfiles as unknown as Topic[]);
     setLoadingTopics(false);
   }, [searchTerm]);
@@ -132,60 +119,49 @@ const ForumFree = () => {
     setLoadingTopicDetail(true);
     setSelectedTopic(null);
     setComments([]);
-    
     const { data: topicData, error: topicError } = await supabase
       .from('forum_topics')
       .select('*, user_id')
       .eq('id', id)
       .single();
-
     if (topicError || !topicData) {
       showError('Tópico não encontrado.');
       navigate('/forumfree');
       setLoadingTopicDetail(false);
       return;
     }
-
     const { data: commentsData, error: commentsError } = await supabase
       .from('forum_comments')
       .select('*')
       .eq('topic_id', id)
       .order('created_at', { ascending: true });
-
     if (commentsError) {
       showError('Erro ao carregar comentários.');
     }
-    
     const userIds = new Set<string>();
     userIds.add(topicData.user_id);
     if (commentsData) {
       commentsData.forEach((c: any) => userIds.add(c.user_id));
     }
-
     const { data: profilesData, error: profilesError } = await supabase
       .from('cliente')
       .select('id, nome, apelido, avatar_url')
       .in('id', Array.from(userIds));
-
     if (profilesError) {
       showError('Não foi possível carregar os perfis dos usuários.');
     }
-
     const profilesById = (profilesData || []).reduce((acc: any, p: Profile) => {
       acc[p.id] = p;
       return acc;
     }, {});
-
     const topicWithProfile = {
       ...topicData,
       cliente: profilesById[topicData.user_id] || null,
     };
-
     const commentsWithProfiles = (commentsData || []).map((comment: any) => ({
       ...comment,
       cliente: profilesById[comment.user_id] || null,
     }));
-
     setSelectedTopic(topicWithProfile as Topic);
     setComments(commentsWithProfiles as Comment[]);
     setLoadingTopicDetail(false);
@@ -199,14 +175,11 @@ const ForumFree = () => {
         return;
       }
       setUser(user);
-      
-      // Busca a permissão do usuário
       const { data: profile, error } = await supabase
         .from('cliente')
         .select('permissao:permissao_id(nome)')
         .eq('id', user.id)
         .single();
-        
       if (!error && profile && profile.permissao) {
         setUserPermission(profile.permissao.nome);
       }
@@ -256,17 +229,13 @@ const ForumFree = () => {
   const handleCreateComment = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!user || !topicId || !newComment.trim()) return;
-
-    // Adiciona a verificação de permissão
     if (userPermission !== 'pro') {
       showError('Somente usuário Pro pode enviar mensagens.');
       return;
     }
-
     const { error } = await supabase
       .from('forum_comments')
       .insert({ user_id: user.id, topic_id: topicId, content: newComment });
-
     if (error) {
       showError('Erro ao publicar comentário.');
       console.error('Create comment error:', error);
@@ -297,11 +266,19 @@ const ForumFree = () => {
     setIsDeleteDialogOpen(false);
   };
 
+  const handleAddTopicClick = () => {
+    if (userPermission !== 'pro') {
+      setIsProPlanDialogOpen(true);
+      return;
+    }
+    setIsCreateTopicDialogFreeOpen(true);
+  };
+
   const renderTopicList = () => (
     <div className="flex flex-col h-full bg-gray-50">
       <div className="p-4 border-b flex items-center gap-4 bg-white">
-        <div className="relative w-full"> 
-          <h1>Assuntos</h1> 
+        <div className="relative w-full">
+          <h1>Assuntos</h1>
         </div>
       </div>
       <div className="flex-1 overflow-y-auto">
@@ -347,9 +324,9 @@ const ForumFree = () => {
             {user?.id === selectedTopic.user_id && (
               <div className="flex gap-2 flex-shrink-0">
                 <Button variant="outline" size="sm" onClick={() => setIsEditing(true)}><Pencil className="mr-2 h-4 w-4" /> Editar</Button>
-                <Button 
-                  variant="destructive" 
-                  size="sm" 
+                <Button
+                  variant="destructive"
+                  size="sm"
                   onClick={() => {
                     setItemToDelete('topic');
                     setIsDeleteDialogOpen(true);
@@ -375,9 +352,9 @@ const ForumFree = () => {
             {comments.map(comment => {
               const isCurrentUserComment = user?.id === comment.user_id;
               return (
-                <Card key={comment.id} className={cn(isCurrentUserComment && 'bg-blue-50 dark:bg-blue-950')}>
-                  <CardHeader className="flex flex-row justify-between items-start p-4">
-                    <div className="flex items-center gap-3">
+                <Card key={comment.id} className={cn("flex flex-col", isCurrentUserComment ? 'bg-blue-50 dark:bg-blue-950 items-end' : '')}>
+                  <CardHeader className={cn("flex flex-row justify-between items-start p-4", isCurrentUserComment ? 'flex-row-reverse' : '')}>
+                    <div className={cn("flex items-center gap-3", isCurrentUserComment ? 'flex-row-reverse text-right' : '')}>
                       <Avatar className="h-10 w-10"><AvatarImage src={comment.cliente?.avatar_url || ''} /><AvatarFallback>{getInitials(comment.cliente?.apelido)}</AvatarFallback></Avatar>
                       <div>
                         <p className="font-semibold">{comment.cliente?.apelido || comment.cliente?.nome || 'Anônimo'}</p>
@@ -385,9 +362,9 @@ const ForumFree = () => {
                       </div>
                     </div>
                     {isCurrentUserComment && (
-                      <Button 
-                        variant="ghost" 
-                        size="icon" 
+                      <Button
+                        variant="ghost"
+                        size="icon"
                         onClick={() => {
                           setItemToDelete('comment');
                           setCommentToDeleteId(comment.id);
@@ -396,7 +373,7 @@ const ForumFree = () => {
                       ><Trash2 className="h-4 w-4 text-red-500" /></Button>
                     )}
                   </CardHeader>
-                  <CardContent className="px-4 pb-4 whitespace-pre-wrap">
+                  <CardContent className={cn("px-4 pb-4 whitespace-pre-wrap", isCurrentUserComment ? 'text-right' : '')}>
                     {comment.content}
                   </CardContent>
                 </Card>
@@ -416,9 +393,17 @@ const ForumFree = () => {
       )}
     </div>
   );
-
+  
   return (
     <>
+      <CreateTopicDialogFree
+        isOpen={isCreateTopicDialogFreeOpen}
+        onClose={() => setIsCreateTopicDialogFreeOpen(false)}
+        onSuccess={() => {
+          fetchTopics();
+          setIsCreateTopicDialogFreeOpen(false);
+        }}
+      />
       <EditTopicDialog
         isOpen={isEditing}
         onClose={() => setIsEditing(false)}
@@ -428,7 +413,6 @@ const ForumFree = () => {
           fetchTopics();
         }}
       />
-      
       {isMobile ? (
         <div className="h-full flex flex-col">
           {topicId ? (
@@ -444,13 +428,11 @@ const ForumFree = () => {
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <Input placeholder="Buscar..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} className="pl-10" />
             </div>
-             <div className="p-4 border-t bg-gray-50 flex-shrink-0">
-            <form onSubmit={handleCreateComment} className="space-y-2">
-              <Button type="submit" >
-                <Send className="mr-2 h-4 w-4" /> Criar Novo Tópico
+            <div>
+              <Button onClick={handleAddTopicClick}>
+                Adicionar Tópico
               </Button>
-            </form>
-          </div>
+            </div>
           </div>
           <ResizablePanelGroup direction="horizontal" className="flex-1">
             <ResizablePanel defaultSize={30} minSize={25} maxSize={40}>
@@ -464,6 +446,27 @@ const ForumFree = () => {
         </div>
       )}
 
+      {/* Novo Dialog para avisar sobre o plano Pro */}
+      <Dialog open={isProPlanDialogOpen} onOpenChange={setIsProPlanDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Funcionalidade Exclusiva</DialogTitle>
+            <DialogDescription>
+              Esta opção é somente para alunos **Pro**. Assine o plano Pro para ter acesso a este e outros recursos exclusivos.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="flex justify-end space-x-2">
+            <Button variant="outline" onClick={() => setIsProPlanDialogOpen(false)}>Cancelar</Button>
+            <Button variant="default" onClick={() => {
+              navigate('/planos');
+              setIsProPlanDialogOpen(false);
+            }}>
+              Acessar Plano Pro
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+      
       <Dialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
         <DialogContent>
           <DialogHeader>
@@ -483,5 +486,4 @@ const ForumFree = () => {
     </>
   );
 };
-
 export default ForumFree;

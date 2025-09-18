@@ -126,6 +126,19 @@ const Dashboard = () => {
         {/* ========================================= */}
         {userPermissions?.isPro && (
           <>
+             <Link to="/forum" className="transform hover:-translate-y-1 transition-transform duration-300">
+            <Card className="bg-gray-100 hover:bg-red-200 h-full hover:shadow-xl transition-shadow duration-300">
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-base font-semibold">Fórum</CardTitle>
+                <MessageCircle className="h-5 w-5 text-orange-500" />
+              </CardHeader>
+              <CardContent>
+                <p className="text-sm text-muted-foreground">
+                  Participe de discussões e tire suas dúvidas.
+                </p>
+              </CardContent>
+            </Card>
+          </Link>
             <Link to="/simulados" className="transform hover:-translate-y-1 transition-transform duration-300">
               <Card className="bg-indigo-100 hover:bg-red-200 h-full hover:shadow-xl transition-shadow duration-300">
                 <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
@@ -174,7 +187,9 @@ const Dashboard = () => {
         {/* === Cards Específicos para Professor (Prof) e superiores === */}
         {/* ========================================= */}
         {userPermissions?.isProf && (
-          <Link to="/admin/news" className="transform hover:-translate-y-1 transition-transform duration-300">
+<>
+             
+            <Link to="/admin/news" className="transform hover:-translate-y-1 transition-transform duration-300">
             <Card className="bg-purple-100 hover:bg-red-200 h-full hover:shadow-xl transition-shadow duration-300">
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                 <CardTitle className="text-base font-semibold">Prof. Video e Notícias</CardTitle>
@@ -187,6 +202,10 @@ const Dashboard = () => {
               </CardContent>
             </Card>
           </Link>
+
+</>
+          
+          
         )}
 
         {/* ========================================= */}
@@ -194,6 +213,7 @@ const Dashboard = () => {
         {/* ========================================= */}
         {userPermissions?.isAdmin && (
           <>
+           
              <Link to="/admin/newsAdmin" className="transform hover:-translate-y-1 transition-transform duration-300">
             <Card className="bg-amber-100 hover:bg-red-200 h-full hover:shadow-xl transition-shadow duration-300">
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">

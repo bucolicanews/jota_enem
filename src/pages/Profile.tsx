@@ -5,7 +5,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { useNavigate, useParams } from 'react-router-dom'; // <--- Adicionado useParams
+import { useNavigate, useParams } from 'react-router-dom';
 import { showSuccess, showError } from '@/utils/toast';
 import { Pencil, Trash2, Loader2, Shield } from 'lucide-react';
 import type { User } from '@supabase/supabase-js';
@@ -13,7 +13,7 @@ import { getPermissionStyle } from '@/utils/permissionStyles';
 
 const Profile = () => {
   const navigate = useNavigate();
-  const { id } = useParams(); // <--- Obtém o ID da URL
+  const { id } = useParams();
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
   const [uploading, setUploading] = useState(false);
@@ -41,7 +41,6 @@ const Profile = () => {
       }
       setUser(loggedInUser);
 
-      // Determina o ID do perfil a ser buscado: o ID da URL ou o ID do usuário logado
       const profileIdToFetch = id || loggedInUser.id;
 
       try {
@@ -78,11 +77,14 @@ const Profile = () => {
     };
 
     fetchProfile();
-  }, [navigate, id]); // <--- Adicionado 'id' nas dependências para re-executar a busca quando a URL mudar
+  }, [navigate, id]);
 
   const handleUpdateProfile = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!user) return;
+
+    // Inicia o estado de carregamento do botão
+    setLoading(true);
 
     const profileIdToUpdate = id || user.id;
 
@@ -97,17 +99,19 @@ const Profile = () => {
     } else {
       showSuccess('Perfil atualizado com sucesso!');
     }
+    // Desativa o estado de carregamento, independentemente do resultado
+    setLoading(false);
   };
 
   const handleAvatarUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
     if (!event.target.files || event.target.files.length === 0 || !user) {
-        return;
+      return;
     }
 
     const file = event.target.files[0];
     if (file.size > 5 * 1024 * 1024) {
-        showError("A imagem é muito grande. O limite é 5MB.");
-        return;
+      showError("A imagem é muito grande. O limite é 5MB.");
+      return;
     }
     const fileExt = file.name.split('.').pop();
     const filePath = `${id || user.id}/${Date.now()}.${fileExt}`;
@@ -115,8 +119,8 @@ const Profile = () => {
     setUploading(true);
 
     if (avatarUrl) {
-        const oldFilePath = avatarUrl.split('/avatars/')[1];
-        if (oldFilePath) await supabase.storage.from('avatars').remove([oldFilePath]);
+      const oldFilePath = avatarUrl.split('/avatars/')[1];
+      if (oldFilePath) await supabase.storage.from('avatars').remove([oldFilePath]);
     }
 
     const { error: uploadError } = await supabase.storage
@@ -157,38 +161,45 @@ const Profile = () => {
 
     const filePath = avatarUrl.split('/avatars/')[1];
     if (!filePath) {
-        showError('Não foi possível identificar o arquivo a ser deletado.');
-        return;
+      showError('Não foi possível identificar o arquivo a ser deletado.');
+      return;
     }
 
     const { error: removeError } = await supabase.storage.from('avatars').remove([filePath]);
     if (removeError) {
-        showError('Erro ao deletar a foto.');
-        return;
+      showError('Erro ao deletar a foto.');
+      return;
     }
 
     const profileIdToUpdate = id || user.id;
 
     const { error: updateError } = await supabase.from('cliente').update({ avatar_url: null }).eq('id', profileIdToUpdate);
     if (updateError) {
-        showError('Erro ao remover a foto do perfil.');
+      showError('Erro ao remover a foto do perfil.');
     } else {
-        setAvatarUrl('');
-        showSuccess('Foto de perfil removida.');
+      setAvatarUrl('');
+      showSuccess('Foto de perfil removida.');
     }
   };
 
   const permissionStyle = getPermissionStyle(permissaoNome);
 
-  if (loading) {
-    return <div>Carregando perfil...</div>;
+  // Exibe a tela de carregamento completa apenas na primeira carga do componente
+  if (loading && !nome && !apelido) {
+    return (
+      <div className="flex justify-center items-center min-h-screen">
+        <Loader2 className="h-8 w-8 animate-spin" />
+      </div>
+    );
   }
+
+  const isMyProfile = !id || id === user?.id;
 
   return (
     <div className="flex justify-center">
       <Card className="w-full max-w-md">
         <CardHeader>
-          <CardTitle className="text-2xl">{id ? 'Editar Perfil' : 'Meu Perfil'}</CardTitle>
+          <CardTitle className="text-2xl">{isMyProfile ? 'Meu Perfil' : 'Editar Perfil'}</CardTitle>
           <CardDescription>Atualize as informações pessoais e de chat.</CardDescription>
         </CardHeader>
         <CardContent>
@@ -204,7 +215,7 @@ const Profile = () => {
                   <Loader2 className="h-8 w-8 text-white animate-spin" />
                 </div>
               )}
-              {!uploading && (
+              {!uploading && isMyProfile && (
                 <div className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-50 flex items-center justify-center gap-2 rounded-full transition-opacity duration-300">
                   <Button type="button" variant="ghost" size="icon" className="opacity-0 group-hover:opacity-100 rounded-full" onClick={() => fileInputRef.current?.click()}>
                     <Pencil className="h-5 w-5 text-white" />
@@ -234,16 +245,22 @@ const Profile = () => {
               <Input id="email" type="email" value={user?.email || ''} disabled />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="nome">Nome Completo</Label>
-              <Input id="nome" type="text" value={nome} onChange={(e) => setNome(e.target.value)} placeholder="Seu nome completo" />
+              <Label htmlFor="nome">Nome Completa</Label>
+              <Input id="nome" type="text" value={nome} onChange={(e) => setNome(e.target.value)} placeholder="Seu nome completo" disabled={!isMyProfile}/>
             </div>
             <div className="space-y-2">
               <Label htmlFor="apelido">Apelido (para o chat)</Label>
-              <Input id="apelido" type="text" value={apelido} onChange={(e) => setApelido(e.target.value)} placeholder="Como você quer ser chamado no chat" />
+              <Input id="apelido" type="text" value={apelido} onChange={(e) => setApelido(e.target.value)} placeholder="Como você quer ser chamado no chat" disabled={!isMyProfile}/>
             </div>
-            <Button type="submit" className="w-full">
-              Salvar Alterações
-            </Button>
+            {isMyProfile && (
+              <Button type="submit" className="w-full" disabled={loading}>
+                {loading ? (
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                ) : (
+                  'Salvar Alterações'
+                )}
+              </Button>
+            )}
           </form>
         </CardContent>
       </Card>

@@ -284,10 +284,9 @@ const Forum = () => {
   const renderTopicList = () => (
     <div className="flex flex-col h-full bg-gray-50">
       <div className="p-4 border-b flex items-center gap-4 bg-white">
-        <div className="relative w-full">         
-          <h1>Assuntos</h1>          
+        <div className="relative w-full">         
+          <h1>Assuntos</h1>          
         </div>
-        
       </div>
       <div className="flex-1 overflow-y-auto">
         {loadingTopics ? (
@@ -360,9 +359,9 @@ const Forum = () => {
             {comments.map(comment => {
               const isCurrentUserComment = user?.id === comment.user_id;
               return (
-                <Card key={comment.id} className={cn(isCurrentUserComment && 'bg-blue-50 dark:bg-blue-950')}>
-                  <CardHeader className="flex flex-row justify-between items-start p-4">
-                    <div className="flex items-center gap-3">
+                <Card key={comment.id} className={cn("flex flex-col", isCurrentUserComment ? 'bg-blue-50 dark:bg-blue-950 items-end' : '')}>
+                  <CardHeader className={cn("flex flex-row justify-between items-start p-4", isCurrentUserComment ? 'flex-row-reverse' : '')}>
+                    <div className={cn("flex items-center gap-3", isCurrentUserComment ? 'flex-row-reverse text-right' : '')}>
                       <Avatar className="h-10 w-10"><AvatarImage src={comment.cliente?.avatar_url || ''} /><AvatarFallback>{getInitials(comment.cliente?.apelido)}</AvatarFallback></Avatar>
                       <div>
                         <p className="font-semibold">{comment.cliente?.apelido || comment.cliente?.nome || 'Anônimo'}</p>
@@ -370,9 +369,9 @@ const Forum = () => {
                       </div>
                     </div>
                     {isCurrentUserComment && (
-                      <Button 
-                        variant="ghost" 
-                        size="icon" 
+                      <Button
+                        variant="ghost"
+                        size="icon"
                         onClick={() => {
                           setItemToDelete('comment');
                           setCommentToDeleteId(comment.id);
@@ -381,7 +380,7 @@ const Forum = () => {
                       ><Trash2 className="h-4 w-4 text-red-500" /></Button>
                     )}
                   </CardHeader>
-                  <CardContent className="px-4 pb-4 whitespace-pre-wrap">
+                  <CardContent className={cn("px-4 pb-4 whitespace-pre-wrap", isCurrentUserComment ? 'text-right' : '')}>
                     {comment.content}
                   </CardContent>
                 </Card>

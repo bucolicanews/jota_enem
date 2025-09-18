@@ -12,6 +12,7 @@ name:string;
 isProf:boolean;
 isAdmin:boolean;
 isPro:boolean;
+isFree:boolean;
 }
 /**
 *Buscaonomedapermissãodeumusuárioespecífico,fazendoduasconsultas.
@@ -87,12 +88,14 @@ const permissionName=await getPermissaoUsuario(userId);
 const isAdmin=permissionName==='Admin';
 const isProf=permissionName==='Prof'||isAdmin;
 const isPro=permissionName==='Pro'||isProf||isAdmin;
-console.log('Permissõesdousuário:',{name:permissionName,isProf,isAdmin,isPro});
+const isFree=permissionName==='Free';
+console.log('Permissõesdousuário:',{name:permissionName,isProf,isAdmin,isPro,isFree});
 return{
 name:permissionName,
 isProf,
 isAdmin,
 isPro,
+isFree,
 };
 };
 export const requireAdmin=async(userId:string):Promise<boolean>=>{
@@ -111,7 +114,7 @@ export const requireDevAccess=async(userId:string):Promise<boolean>=>{
 const permissions=await checkUserPermissions(userId);
 return permissions.isAdmin;
 };
-export const requireProfOnly = async (userId: string): Promise<boolean> => {
-const permissions = await checkUserPermissions(userId);
-return permissions.name === 'Prof';
+export const requireProfOnly=async(userId:string):Promise<boolean>=>{
+const permissions=await checkUserPermissions(userId);
+return permissions.name==='Prof';
 };
