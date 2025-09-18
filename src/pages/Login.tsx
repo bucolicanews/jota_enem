@@ -20,25 +20,6 @@ const Login = () => {
     e.preventDefault();
     setLoading(true);
     
-    // Verificar se o email já existe antes de tentar cadastrar
-    const { data: existingUsers, error: checkError } = await supabase
-      .from('cliente')
-      .select('email')
-      .eq('email', email)
-      .limit(1);
-
-    if (checkError) {
-      showError('Erro ao verificar email: ' + checkError.message);
-      setLoading(false);
-      return;
-    }
-
-    if (existingUsers && existingUsers.length > 0) {
-      showErroEmailJaCadastrado();
-      setLoading(false);
-      return;
-    }
-
     const { error } = await supabase.auth.signUp({
       email,
       password,

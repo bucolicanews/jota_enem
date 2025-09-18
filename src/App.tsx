@@ -21,6 +21,7 @@ import UserCreate from './pages/UserCreate';
 import UpdatePassword from './pages/UpdatePassword';
 import NotFound from './pages/NotFound';
 import ForumFree from './pages/ForumFree';
+import From_create_user from './pages/From_create_user';
 
 function App() {
   return (
@@ -53,7 +54,7 @@ function App() {
         } />
 
 
-        
+        <Route path="/from_create_user" element={<From_create_user />} />
         <Route path="/forum" element={
           <MainLayout title="Fórum" useContainer={false}>
             <ProtectedRoute>
