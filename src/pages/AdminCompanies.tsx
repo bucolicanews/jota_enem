@@ -297,14 +297,7 @@ const AdminCompanies = () => {
                       <Button variant="ghost" size="icon" onClick={() => handleDelete(company.id)}>
                         <Trash2 className="h-4 w-4 text-red-500" />
                       </Button>
-                      <Button 
-                        variant="ghost" 
-                        size="icon" 
-                        onClick={() => handleResetPassword(company.email)}
-                        disabled={isSubmitting}
-                      >
-                        <RefreshCw className="h-4 w-4 text-purple-500" />
-                      </Button>
+
                     </TableCell>
                   </TableRow>
                 ))}
