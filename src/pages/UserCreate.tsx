@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -7,12 +7,13 @@ import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { useNavigate } from 'react-router-dom';
 import { showSuccess, showError } from '@/utils/toast';
-import { Loader2, ShieldAlert, Eye, EyeOff, PlusCircle, Pencil, Trash2 } from 'lucide-react';
+import { Loader2, ShieldAlert, PlusCircle, Pencil, Trash2, X } from 'lucide-react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import { requireAdmin } from '@/utils/permissions';
-import From_create_user from './From_create_user';
+import Form_create_user from './Form_create_user';
 
 interface Permissao {
   id: string;
@@ -41,30 +42,30 @@ interface UserProfile {
   avatar_url?: string;
 }
 
-const UserAdmin = () => {
+const UserCreate = () => {
   const navigate = useNavigate();
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const [isAdmin, setIsAdmin] = useState(false);
   const [checkingPermissions, setCheckingPermissions] = useState(true);
   const [loading, setLoading] = useState(false);
   const [users, setUsers] = useState<UserProfile[]>([]);
   const [permissoes, setPermissoes] = useState<Permissao[]>([]);
   const [empresas, setEmpresas] = useState<Empresa[]>([]);
-  
-  // Estados para o formulário
+
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editMode, setEditMode] = useState(false);
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
   const [nome, setNome] = useState('');
   const [apelido, setApelido] = useState('');
   const [nivelDificuldade, setNivelDificuldade] = useState('iniciante');
   const [permissaoSelecionadaId, setPermissaoSelecionadaId] = useState('');
   const [empresaSelecionadaId, setEmpresaSelecionadaId] = useState('');
   const [bloqueado, setBloqueado] = useState(false);
+  const [avatarUrl, setAvatarUrl] = useState('');
+  const [uploading, setUploading] = useState(false);
 
-  // Estados para filtros da tabela
   const [searchTerm, setSearchTerm] = useState('');
   const [filterPermissao, setFilterPermissao] = useState('all');
   const [filterEmpresa, setFilterEmpresa] = useState('all');
@@ -86,7 +87,7 @@ const UserAdmin = () => {
     setLoading(true);
     const { data, error } = await supabase
       .from('cliente')
-      .select('*, permissoes(nome), empresa(nome)')
+      .select('*, permissao:permissao_id(nome), empresa(nome)')
       .order('data_criacao', { ascending: false });
 
     if (error) {
@@ -95,7 +96,7 @@ const UserAdmin = () => {
     } else {
       const usersWithNames = data.map((user: any) => ({
         ...user,
-        nome_permissao: user.permissoes?.nome || 'N/A',
+        nome_permissao: user.permissao?.nome || 'N/A',
         nome_empresa: user.empresa?.nome || 'N/A'
       }));
       setUsers(usersWithNames);
@@ -123,6 +124,22 @@ const UserAdmin = () => {
     checkPermissionsAndFetchData();
   }, [navigate, fetchPermissoes, fetchEmpresas, fetchUsers]);
 
+  useEffect(() => {
+    if (editMode && currentUserId) {
+      const userToEdit = users.find(u => u.id === currentUserId);
+      if (userToEdit) {
+        setEmail(userToEdit.email);
+        setNome(userToEdit.nome);
+        setApelido(userToEdit.apelido);
+        setNivelDificuldade(userToEdit.nivel_dificuldade);
+        setPermissaoSelecionadaId(userToEdit.permissao_id);
+        setEmpresaSelecionadaId(userToEdit.cod_empresa || '');
+        setBloqueado(userToEdit.bloqueado);
+        setAvatarUrl(userToEdit.avatar_url || '');
+      }
+    }
+  }, [editMode, currentUserId, users]);
+
   const resetForm = () => {
     setEmail('');
     setPassword('');
@@ -134,19 +151,13 @@ const UserAdmin = () => {
     setBloqueado(false);
     setEditMode(false);
     setCurrentUserId(null);
+    setAvatarUrl('');
   };
 
   const handleEditClick = (user: UserProfile) => {
     resetForm();
     setEditMode(true);
     setCurrentUserId(user.id);
-    setEmail(user.email);
-    setNome(user.nome);
-    setApelido(user.apelido);
-    setNivelDificuldade(user.nivel_dificuldade);
-    setPermissaoSelecionadaId(user.permissao_id);
-    setEmpresaSelecionadaId(user.cod_empresa || '');
-    setBloqueado(user.bloqueado);
     setIsFormOpen(true);
   };
 
@@ -154,8 +165,13 @@ const UserAdmin = () => {
     if (!window.confirm('Tem certeza que deseja deletar este usuário? Esta ação não pode ser desfeita.')) return;
     setLoading(true);
     try {
-      const { error: authError } = await supabase.auth.admin.deleteUser(userId);
-      if (authError) throw authError;
+      const { error } = await supabase
+        .from('cliente')
+        .delete()
+        .eq('id', userId);
+
+      if (error) throw error;
+
       showSuccess('Usuário deletado com sucesso!');
       fetchUsers();
     } catch (error: any) {
@@ -166,10 +182,53 @@ const UserAdmin = () => {
     }
   };
 
-  // ATUALIZADO: handleSubmit agora lida apenas com a edição.
+  const handleAvatarUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (!e.target.files || e.target.files.length === 0 || !currentUserId) {
+      showError("Nenhum arquivo selecionado.");
+      return;
+    }
+    const file = e.target.files[0];
+    if (file.size > 5 * 1024 * 1024) {
+      showError("A imagem é muito grande (máx. 5MB).");
+      return;
+    }
+    const fileExt = file.name.split('.').pop();
+    const filePath = `${currentUserId}/${Date.now()}.${fileExt}`;
+
+    setUploading(true);
+    const { error: uploadError } = await supabase.storage.from('avatars').upload(filePath, file, { upsert: true });
+
+    if (uploadError) {
+      showError('Erro no upload do avatar');
+      setUploading(false);
+      console.error('Erro de upload:', uploadError);
+      return;
+    }
+    const { data } = supabase.storage.from('avatars').getPublicUrl(filePath);
+    const publicUrl = data.publicUrl;
+
+    const { error: updateError } = await supabase
+      .from('cliente')
+      .update({ avatar_url: publicUrl })
+      .eq('id', currentUserId);
+
+    if (updateError) {
+      showError('Erro ao salvar a foto.');
+      console.error('Erro de atualização do cliente:', updateError);
+    } else {
+      setAvatarUrl(publicUrl);
+      showSuccess('Foto atualizada com sucesso!');
+    }
+    setUploading(false);
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!editMode || !currentUserId) return; // Proteção para garantir que só execute em modo de edição
+
+    if (!editMode || !currentUserId) {
+      showError('Erro: Não é possível editar. Dados de usuário não encontrados.');
+      return;
+    }
 
     setLoading(true);
     try {
@@ -187,7 +246,7 @@ const UserAdmin = () => {
         .eq('id', currentUserId);
 
       if (updateError) throw updateError;
-      
+
       showSuccess('Usuário atualizado com sucesso!');
       resetForm();
       setIsFormOpen(false);
@@ -245,16 +304,29 @@ const UserAdmin = () => {
           <DialogTrigger asChild>
             <Button onClick={resetForm}><PlusCircle className="mr-2 h-4 w-4" /> Adicionar Usuário</Button>
           </DialogTrigger>
-          {/* ATUALIZADO: Conteúdo do Dialog agora é condicional */}
-          <DialogContent className="sm:max-w-[600px]">
+          <DialogContent className="sm:max-w-[600px] max-h-[90vh] overflow-y-auto p-4">
             {editMode ? (
               <>
-                {/* --- Formulário de EDIÇÃO --- */}
                 <DialogHeader>
                   <DialogTitle>Editar Usuário</DialogTitle>
-                  <DialogDescription>Altere os dados do usuário.</DialogDescription>
                 </DialogHeader>
-                <form onSubmit={handleSubmit} className="space-y-6">
+                <form onSubmit={handleSubmit} className="space-y-4 text-sm">
+                  <div className="flex flex-col items-center gap-4">
+                    <Avatar className="h-24 w-24">
+                      <AvatarImage src={avatarUrl} alt={nome} />
+                      <AvatarFallback>{nome?.[0] || "?"}</AvatarFallback>
+                    </Avatar>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      ref={fileInputRef}
+                      onChange={handleAvatarUpload}
+                    />
+                    <Button type="button" variant="outline" onClick={() => fileInputRef.current?.click()} disabled={uploading}>
+                      {uploading ? "Enviando..." : "Alterar Foto"}
+                    </Button>
+                  </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div className="space-y-2">
                       <Label htmlFor="email">Email *</Label>
@@ -283,12 +355,27 @@ const UserAdmin = () => {
                     </div>
                     <div className="space-y-2">
                       <Label htmlFor="cod_empresa">Empresa</Label>
-                      <Select value={empresaSelecionadaId} onValueChange={setEmpresaSelecionadaId}>
-                        <SelectTrigger><SelectValue placeholder="Selecione a empresa" /></SelectTrigger>
-                        <SelectContent>
-                          {empresas.map(e => <SelectItem key={e.id} value={e.id}>{e.nome}</SelectItem>)}
-                        </SelectContent>
-                      </Select>
+                      <div className="flex items-center gap-2">
+                        <Select value={empresaSelecionadaId} onValueChange={setEmpresaSelecionadaId}>
+                          <SelectTrigger className="w-[200px]">
+                            <SelectValue placeholder="Selecione a empresa" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {empresas.map(e => <SelectItem key={e.id} value={e.id}>{e.nome}</SelectItem>)}
+                          </SelectContent>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => setEmpresaSelecionadaId('')}
+                          >
+                            <Trash2 className="h-4 w-4 text-red-500" />
+                          </Button>
+                        </Select>
+
+
+
+                      </div>
                     </div>
                     <div className="space-y-2">
                       <Label htmlFor="nivel_dificuldade">Nível de Dificuldade</Label>
@@ -313,22 +400,13 @@ const UserAdmin = () => {
                 </form>
               </>
             ) : (
-              <>
-                {/* --- Componente para ADICIONAR novo usuário --- 
-                
-                INSERIR ABAIXO O FORMULARIO DE CADASTRO DE USUÁRIO
-                
-                */}
-                  
-                <From_create_user />
-              </>
+                <Form_create_user onSuccess={fetchUsers} />
             )}
           </DialogContent>
         </Dialog>
       </div>
-      
+
       <div className="space-y-4">
-        {/* Filtros da Tabela */}
         <div className="flex flex-col md:flex-row gap-4 items-center">
           <Input
             placeholder="Buscar por nome, email ou apelido..."
@@ -354,49 +432,68 @@ const UserAdmin = () => {
             <SelectTrigger className="w-full md:w-[180px]"><SelectValue placeholder="Filtrar por status" /></SelectTrigger>
             <SelectContent>
               <SelectItem value="all">Todos os Status</SelectItem>
-              <SelectItem value="true">Bloqueados</SelectItem>
               <SelectItem value="false">Ativos</SelectItem>
+              <SelectItem value="true">Bloqueados</SelectItem>
             </SelectContent>
           </Select>
         </div>
 
-        {/* Tabela de Usuários */}
         <Card>
-          <CardContent className="p-0">
+          <CardHeader>
+            <CardTitle>Usuários</CardTitle>
+            <CardDescription>Lista de usuários cadastrados</CardDescription>
+          </CardHeader>
+          <CardContent>
             {loading ? (
-              <div className="flex justify-center items-center py-8"><Loader2 className="h-8 w-8 animate-spin" /></div>
+              <div className="flex justify-center py-4"><Loader2 className="h-8 w-8 animate-spin" /></div>
             ) : (
               <Table>
                 <TableHeader>
                   <TableRow>
                     <TableHead>Nome</TableHead>
                     <TableHead>Email</TableHead>
+                      <TableHead>Apelido</TableHead>
                     <TableHead>Permissão</TableHead>
                     <TableHead>Empresa</TableHead>
-                    <TableHead>Bloqueado</TableHead>
-                    <TableHead className="text-right">Ações</TableHead>
+                      <TableHead>Status</TableHead>
+                      <TableHead>Ações</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {filteredUsers.length > 0 ? filteredUsers.map((user) => (
-                    <TableRow key={user.id}>
-                      <TableCell className="font-medium">{user.nome || user.apelido || 'N/A'}</TableCell>
-                      <TableCell>{user.email}</TableCell>
-                      <TableCell>{user.nome_permissao}</TableCell>
-                      <TableCell>{user.nome_empresa || 'N/A'}</TableCell>
-                      <TableCell>{user.bloqueado ? 'Sim' : 'Não'}</TableCell>
-                      <TableCell className="text-right space-x-2">
-                        <Button variant="ghost" size="icon" onClick={() => handleEditClick(user)}>
-                          <Pencil className="h-4 w-4" />
-                        </Button>
-                        <Button variant="ghost" size="icon" onClick={() => handleDelete(user.id)}>
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
-                      </TableCell>
-                    </TableRow>
-                  )) : (
+                    {filteredUsers.length > 0 ? (
+                      filteredUsers.map(user => (
+                        <TableRow key={user.id}>
+                        <TableCell>
+                          <div className="flex items-center gap-2">
+                            <Avatar className="h-8 w-8">
+                              <AvatarImage src={user.avatar_url} alt={user.nome} />
+                              <AvatarFallback>{user.nome?.[0] || "?"}</AvatarFallback>
+                            </Avatar>
+                            {user.nome}
+                          </div>
+                        </TableCell>
+                        <TableCell>{user.email}</TableCell>
+                        <TableCell>{user.apelido}</TableCell>
+                        <TableCell>{user.nome_permissao}</TableCell>
+                        <TableCell>{user.nome_empresa}</TableCell>
+                        <TableCell>
+                          {user.bloqueado ? (
+                            <span className="text-red-600 font-medium">Bloqueado</span>
+                          ) : (
+                            <span className="text-green-600 font-medium">Ativo</span>
+                          )}
+                        </TableCell>
+                        <TableCell className="flex gap-2">
+                          <Button variant="ghost" size="icon" onClick={() => handleEditClick(user)}><Pencil className="h-4 w-4" /></Button>
+                          <Button variant="ghost" size="icon" onClick={() => handleDelete(user.id)}><Trash2 className="h-4 w-4" /></Button>
+                        </TableCell>
+                      </TableRow>
+                    ))
+                    ) : (
                     <TableRow>
-                      <TableCell colSpan={6} className="text-center py-8 text-muted-foreground">Nenhum usuário encontrado.</TableCell>
+                          <TableCell colSpan={7} className="text-center py-4 text-muted-foreground">
+                            Nenhum usuário encontrado
+                          </TableCell>
                     </TableRow>
                   )}
                 </TableBody>
@@ -409,4 +506,4 @@ const UserAdmin = () => {
   );
 };
 
-export default UserAdmin;
+export default UserCreate;

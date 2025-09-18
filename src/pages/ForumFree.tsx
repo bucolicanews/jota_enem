@@ -1,489 +1,403 @@
-import React, { useState, useEffect, useCallback, useRef } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { supabase } from '@/integrations/supabase/client';
-import { useParams, useNavigate } from 'react-router-dom';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
-import { Textarea } from '@/components/ui/textarea';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
-import { Loader2, MessageSquare, Search, Pencil, Trash2, Send, ArrowLeft } from 'lucide-react';
-import { CreateTopicDialogFree } from '@/components/ui/CreateTopicDialogFree';
-import { EditTopicDialog } from '@/components/EditTopicDialog';
-import { ResizablePanel, ResizablePanelGroup, ResizableHandle } from '@/components/ui/resizable';
+import { Label } from '@/components/ui/label';
+import { Switch } from '@/components/ui/switch';
+import { useNavigate } from 'react-router-dom';
 import { showSuccess, showError } from '@/utils/toast';
-import { cn } from '@/lib/utils';
-import type { User } from '@supabase/supabase-js';
-import { useIsMobile } from '@/hooks/use-mobile';
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-} from '@/components/ui/dialog';
+import { Loader2, ShieldAlert, Eye, EyeOff, PlusCircle, Pencil, Trash2 } from 'lucide-react';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { requireAdmin } from '@/utils/permissions';
+import From_create_user from './Form_create_user';
 
-interface Profile {
+interface Permissao {
   id: string;
-  nome: string | null;
-  apelido: string | null;
-  avatar_url: string | null;
+  nome: string;
 }
 
-interface Topic {
+interface Empresa {
   id: string;
-  user_id: string;
-  title: string;
-  content: string;
-  created_at: string;
-  cliente: Profile | null;
-  forum_comments: { count: number }[];
+  nome: string;
 }
 
-interface Comment {
+interface UserProfile {
   id: string;
-  user_id: string;
-  content: string;
-  created_at: string;
-  cliente: Profile | null;
+  email: string;
+  nome: string;
+  apelido: string;
+  nivel_dificuldade: string;
+  permissao_id: string;
+  nome_permissao?: string;
+  cod_empresa: string | null;
+  nome_empresa?: string;
+  bloqueado: boolean;
+  ativo: boolean;
+  data_criacao: string;
+  nota_avaliacao: number;
+  avatar_url?: string;
 }
 
-const ForumFree = () => {
-  const { topicId } = useParams<{ topicId?: string }>();
+const UserCreate = () => {
   const navigate = useNavigate();
-  const [user, setUser] = useState<User | null>(null);
-  const [userPermission, setUserPermission] = useState(null);
-  const [topics, setTopics] = useState<Topic[]>([]);
-  const [loadingTopics, setLoadingTopics] = useState(true);
+  const [isAdmin, setIsAdmin] = useState(false);
+  const [checkingPermissions, setCheckingPermissions] = useState(true);
+  const [loading, setLoading] = useState(false);
+  const [users, setUsers] = useState<UserProfile[]>([]);
+  const [permissoes, setPermissoes] = useState<Permissao[]>([]);
+  const [empresas, setEmpresas] = useState<Empresa[]>([]);
+  
+  // Estados para o formulário
+  const [isFormOpen, setIsFormOpen] = useState(false);
+  const [editMode, setEditMode] = useState(false);
+  const [currentUserId, setCurrentUserId] = useState<string | null>(null);
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [nome, setNome] = useState('');
+  const [apelido, setApelido] = useState('');
+  const [nivelDificuldade, setNivelDificuldade] = useState('iniciante');
+  const [permissaoSelecionadaId, setPermissaoSelecionadaId] = useState('');
+  const [empresaSelecionadaId, setEmpresaSelecionadaId] = useState('');
+  const [bloqueado, setBloqueado] = useState(false);
+
+  // Estados para filtros da tabela
   const [searchTerm, setSearchTerm] = useState('');
-  const [selectedTopic, setSelectedTopic] = useState<Topic | null>(null);
-  const [comments, setComments] = useState<Comment[]>([]);
-  const [loadingTopicDetail, setLoadingTopicDetail] = useState(false);
-  const [newComment, setNewComment] = useState('');
-  const [isEditing, setIsEditing] = useState(false);
-  const [isCreateTopicDialogFreeOpen, setIsCreateTopicDialogFreeOpen] = useState(false);
-  const [isProPlanDialogOpen, setIsProPlanDialogOpen] = useState(false); // Novo estado para o popup Pro
-  const isMobile = useIsMobile();
-  const commentsEndRef = useRef<HTMLDivElement>(null);
-  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
-  const [itemToDelete, setItemToDelete] = useState<'topic' | 'comment' | null>(null);
-  const [commentToDeleteId, setCommentToDeleteId] = useState<string | null>(null);
+  const [filterPermissao, setFilterPermissao] = useState('all');
+  const [filterEmpresa, setFilterEmpresa] = useState('all');
+  const [filterBloqueado, setFilterBloqueado] = useState('all');
 
-  const getInitials = (name: string | null | undefined) => {
-    if (!name) return '..';
-    const names = name.split(' ');
-    return names.length > 1 ? `${names[0][0]}${names[names.length - 1][0]}`.toUpperCase() : name.substring(0, 2).toUpperCase();
-  };
+  const fetchPermissoes = useCallback(async () => {
+    const { data, error } = await supabase.from('permissoes').select('id, nome');
+    if (error) console.error('Erro ao buscar permissões:', error);
+    else setPermissoes(data || []);
+  }, []);
 
-  const fetchTopics = useCallback(async () => {
-    setLoadingTopics(true);
-    let topicsQuery = supabase
-      .from('forum_topics')
-      .select('id, user_id, title, created_at, forum_comments(count)')
-      .order('created_at', { ascending: false });
-    if (searchTerm.trim()) {
-      topicsQuery = topicsQuery.ilike('title', `%${searchTerm.trim()}%`);
-    }
-    const { data: topicsData, error: topicsError } = await topicsQuery;
-    if (topicsError) {
-      console.error('Error fetching topics:', topicsError);
-      showError('Não foi possível carregar os tópicos.');
-      setLoadingTopics(false);
-      return;
-    }
-    if (!topicsData || topicsData.length === 0) {
-      setTopics([]);
-      setLoadingTopics(false);
-      return;
-    }
-    const userIds = [...new Set(topicsData.map((t: any) => t.user_id))];
-    const { data: profilesData, error: profilesError } = await supabase
+  const fetchEmpresas = useCallback(async () => {
+    const { data, error } = await supabase.from('empresa').select('id, nome');
+    if (error) console.error('Erro ao buscar empresas:', error);
+    else setEmpresas(data || []);
+  }, []);
+
+  const fetchUsers = useCallback(async () => {
+    setLoading(true);
+    const { data, error } = await supabase
       .from('cliente')
-      .select('id, nome, apelido, avatar_url')
-      .in('id', userIds);
-    if (profilesError) {
-      console.error('Error fetching profiles:', profilesError);
-    }
-    const profilesById = (profilesData || []).reduce((acc: any, p: Profile) => {
-      acc[p.id] = p;
-      return acc;
-    }, {});
-    const topicsWithProfiles = topicsData.map((topic: any) => ({
-      ...topic,
-      cliente: profilesById[topic.user_id] || null,
-    }));
-    setTopics(topicsWithProfiles as unknown as Topic[]);
-    setLoadingTopics(false);
-  }, [searchTerm]);
+      .select('*, permissoes(nome), empresa(nome)')
+      .order('data_criacao', { ascending: false });
 
-  const fetchTopicDetail = useCallback(async (id: string) => {
-    setLoadingTopicDetail(true);
-    setSelectedTopic(null);
-    setComments([]);
-    const { data: topicData, error: topicError } = await supabase
-      .from('forum_topics')
-      .select('*, user_id')
-      .eq('id', id)
-      .single();
-    if (topicError || !topicData) {
-      showError('Tópico não encontrado.');
-      navigate('/forumfree');
-      setLoadingTopicDetail(false);
-      return;
+    if (error) {
+      showError('Erro ao carregar usuários.');
+      console.error('Erro ao buscar usuários:', error);
+    } else {
+      const usersWithNames = data.map((user: any) => ({
+        ...user,
+        nome_permissao: user.permissoes?.nome || 'N/A',
+        nome_empresa: user.empresa?.nome || 'N/A'
+      }));
+      setUsers(usersWithNames);
     }
-    const { data: commentsData, error: commentsError } = await supabase
-      .from('forum_comments')
-      .select('*')
-      .eq('topic_id', id)
-      .order('created_at', { ascending: true });
-    if (commentsError) {
-      showError('Erro ao carregar comentários.');
-    }
-    const userIds = new Set<string>();
-    userIds.add(topicData.user_id);
-    if (commentsData) {
-      commentsData.forEach((c: any) => userIds.add(c.user_id));
-    }
-    const { data: profilesData, error: profilesError } = await supabase
-      .from('cliente')
-      .select('id, nome, apelido, avatar_url')
-      .in('id', Array.from(userIds));
-    if (profilesError) {
-      showError('Não foi possível carregar os perfis dos usuários.');
-    }
-    const profilesById = (profilesData || []).reduce((acc: any, p: Profile) => {
-      acc[p.id] = p;
-      return acc;
-    }, {});
-    const topicWithProfile = {
-      ...topicData,
-      cliente: profilesById[topicData.user_id] || null,
-    };
-    const commentsWithProfiles = (commentsData || []).map((comment: any) => ({
-      ...comment,
-      cliente: profilesById[comment.user_id] || null,
-    }));
-    setSelectedTopic(topicWithProfile as Topic);
-    setComments(commentsWithProfiles as Comment[]);
-    setLoadingTopicDetail(false);
-  }, [navigate]);
+    setLoading(false);
+  }, []);
 
   useEffect(() => {
-    const getUser = async () => {
+    const checkPermissionsAndFetchData = async () => {
+      setCheckingPermissions(true);
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) {
         navigate('/login');
         return;
       }
-      setUser(user);
-      const { data: profile, error } = await supabase
-        .from('cliente')
-        .select('permissao:permissao_id(nome)')
-        .eq('id', user.id)
-        .single();
-      if (!error && profile && profile.permissao) {
-        setUserPermission(profile.permissao.nome);
+      const canAccess = await requireAdmin(user.id);
+      setIsAdmin(canAccess);
+      if (canAccess) {
+        fetchPermissoes();
+        fetchEmpresas();
+        fetchUsers();
       }
+      setCheckingPermissions(false);
     };
-    getUser();
-  }, [navigate]);
+    checkPermissionsAndFetchData();
+  }, [navigate, fetchPermissoes, fetchEmpresas, fetchUsers]);
 
-  useEffect(() => {
-    if (user) {
-      const delayDebounceFn = setTimeout(() => fetchTopics(), 300);
-      return () => clearTimeout(delayDebounceFn);
-    }
-  }, [searchTerm, user, fetchTopics]);
-
-  useEffect(() => {
-    if (topicId) {
-      fetchTopicDetail(topicId);
-    } else {
-      setSelectedTopic(null);
-      setComments([]);
-    }
-  }, [topicId, fetchTopicDetail]);
-
-  useEffect(() => {
-    if (commentsEndRef.current) {
-      commentsEndRef.current.scrollIntoView({ behavior: 'smooth' });
-    }
-  }, [comments]);
-
-  const handleSelectTopic = (id: string) => {
-    navigate(`/forumfree/${id}`);
+  const resetForm = () => {
+    setEmail('');
+    setPassword('');
+    setNome('');
+    setApelido('');
+    setNivelDificuldade('iniciante');
+    setPermissaoSelecionadaId('');
+    setEmpresaSelecionadaId('');
+    setBloqueado(false);
+    setEditMode(false);
+    setCurrentUserId(null);
   };
 
-  const handleDeleteTopic = async () => {
-    if (!selectedTopic) return;
-    const { error } = await supabase.from('forum_topics').delete().eq('id', selectedTopic.id);
-    if (error) {
-      showError('Erro ao deletar o tópico.');
-      console.error('Delete topic error:', error);
-    } else {
-      showSuccess('Tópico deletado com sucesso.');
-      navigate('/forumfree');
-      fetchTopics();
+  const handleEditClick = (user: UserProfile) => {
+    resetForm();
+    setEditMode(true);
+    setCurrentUserId(user.id);
+    setEmail(user.email);
+    setNome(user.nome);
+    setApelido(user.apelido);
+    setNivelDificuldade(user.nivel_dificuldade);
+    setPermissaoSelecionadaId(user.permissao_id);
+    setEmpresaSelecionadaId(user.cod_empresa || '');
+    setBloqueado(user.bloqueado);
+    setIsFormOpen(true);
+  };
+
+  const handleDelete = async (userId: string) => {
+    if (!window.confirm('Tem certeza que deseja deletar este usuário? Esta ação não pode ser desfeita.')) return;
+    setLoading(true);
+    try {
+      const { error: authError } = await supabase.auth.admin.deleteUser(userId);
+      if (authError) throw authError;
+      showSuccess('Usuário deletado com sucesso!');
+      fetchUsers();
+    } catch (error: any) {
+      showError(error.message || 'Erro ao deletar usuário');
+      console.error('Erro detalhado:', error);
+    } finally {
+      setLoading(false);
     }
   };
 
-  const handleCreateComment = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!user || !topicId || !newComment.trim()) return;
-    if (userPermission !== 'pro') {
-      showError('Somente usuário Pro pode enviar mensagens.');
-      return;
+    
+    // Assegura que estamos em modo de edição e temos um ID de usuário
+    if (!editMode || !currentUserId) {
+        showError('Erro: Não é possível editar. Dados de usuário não encontrados.');
+        return;
     }
-    const { error } = await supabase
-      .from('forum_comments')
-      .insert({ user_id: user.id, topic_id: topicId, content: newComment });
-    if (error) {
-      showError('Erro ao publicar comentário.');
-      console.error('Create comment error:', error);
-    } else {
-      setNewComment('');
-      fetchTopicDetail(topicId);
-    }
-  };
 
-  const handleDeleteComment = async () => {
-    if (!commentToDeleteId) return;
-    const { error } = await supabase.from('forum_comments').delete().eq('id', commentToDeleteId);
-    if (error) {
-      showError('Erro ao deletar o comentário.');
-      console.error('Delete comment error:', error);
-    } else {
-      showSuccess('Comentário deletado.');
-      fetchTopicDetail(topicId as string);
-    }
-  };
+    setLoading(true);
+    try {
+      const { error: updateError } = await supabase
+        .from('cliente')
+        .update({
+          nome,
+          apelido,
+          nivel_dificuldade: nivelDificuldade,
+          permissao_id: permissaoSelecionadaId,
+          cod_empresa: empresaSelecionadaId || null,
+          bloqueado,
+          ativo: !bloqueado
+        })
+        .eq('id', currentUserId);
 
-  const handleDeleteConfirmation = () => {
-    if (itemToDelete === 'topic') {
-      handleDeleteTopic();
-    } else if (itemToDelete === 'comment') {
-      handleDeleteComment();
-    }
-    setIsDeleteDialogOpen(false);
-  };
-
-  const handleAddTopicClick = () => {
-    if (userPermission !== 'pro') {
-      setIsProPlanDialogOpen(true);
-      return;
-    }
-    setIsCreateTopicDialogFreeOpen(true);
-  };
-
-  const renderTopicList = () => (
-    <div className="flex flex-col h-full bg-gray-50">
-      <div className="p-4 border-b flex items-center gap-4 bg-white">
-        <div className="relative w-full">
-          <h1>Assuntos</h1>
-        </div>
-      </div>
-      <div className="flex-1 overflow-y-auto">
-        {loadingTopics ? (
-          <div className="flex justify-center items-center h-full">
-            <Loader2 className="h-8 w-8 animate-spin" />
-          </div>
-        ) : (
-          <div className="p-2 space-y-2">
-            {topics.map(topic => (
-              <button key={topic.id} onClick={() => handleSelectTopic(topic.id)} className={cn("w-full text-left p-3 rounded-lg transition-colors", topicId === topic.id ? "bg-blue-100" : "hover:bg-gray-100")}>
-                <p className="font-semibold text-sm truncate">{topic.title}</p>
-                <div className="flex justify-between items-center text-xs text-muted-foreground mt-2">
-                  <div className="flex items-center gap-2 truncate">
-                    <Avatar className="h-5 w-5"><AvatarImage src={topic.cliente?.avatar_url || ''} /><AvatarFallback>{getInitials(topic.cliente?.apelido)}</AvatarFallback></Avatar>
-                    <span className="truncate">{topic.cliente?.apelido || topic.cliente?.nome || 'Aluno'}</span>
-                  </div>
-                  <div className="flex items-center gap-1 flex-shrink-0"><MessageSquare className="h-3 w-3" />{topic.forum_comments[0]?.count || 0}</div>
-                </div>
-              </button>
-            ))}
-          </div>
-        )}
-      </div>
-    </div>
-  );
-
-  const renderTopicDetail = () => (
-    <div className="h-full flex flex-col bg-white">
-      {loadingTopicDetail ? (
-        <div className="flex-1 flex items-center justify-center">
-          <Loader2 className="h-10 w-10 animate-spin" />
-        </div>
-      ) : !selectedTopic ? (
-        <div className="flex-1 flex items-center justify-center text-muted-foreground">Selecione um tópico para ver os detalhes</div>
-      ) : (
-        <>
-          <div className="p-4 border-b flex justify-between items-center">
-            <div className="flex items-center gap-2">
-              <Button variant="ghost" size="icon" onClick={() => navigate('/forumfree')} className="lg:hidden"><ArrowLeft className="h-5 w-5" /></Button>
-              <h1 className="text-xl font-bold text-gray-800 truncate">{selectedTopic.title}</h1>
-            </div>
-            {user?.id === selectedTopic.user_id && (
-              <div className="flex gap-2 flex-shrink-0">
-                <Button variant="outline" size="sm" onClick={() => setIsEditing(true)}><Pencil className="mr-2 h-4 w-4" /> Editar</Button>
-                <Button
-                  variant="destructive"
-                  size="sm"
-                  onClick={() => {
-                    setItemToDelete('topic');
-                    setIsDeleteDialogOpen(true);
-                  }}
-                ><Trash2 className="mr-2 h-4 w-4" /> Deletar</Button>
-              </div>
-            )}
-          </div>
-          <div className="flex-1 overflow-y-auto p-4 space-y-4">
-            <Card>
-              <CardContent className="p-6 whitespace-pre-wrap">
-                <div className="flex items-center gap-3 mb-4">
-                  <Avatar className="h-10 w-10"><AvatarImage src={selectedTopic.cliente?.avatar_url || ''} /><AvatarFallback>{getInitials(selectedTopic.cliente?.apelido)}</AvatarFallback></Avatar>
-                  <div>
-                    <p className="font-semibold">{selectedTopic.cliente?.apelido || selectedTopic.cliente?.nome || 'Anônimo'}</p>
-                    <p className="text-xs text-muted-foreground">{new Date(selectedTopic.created_at).toLocaleString('pt-BR')}</p>
-                  </div>
-                </div>
-                {selectedTopic.content}
-              </CardContent>
-            </Card>
-            <h2 className="text-lg font-semibold text-gray-800">Comentários ({comments.length})</h2>
-            {comments.map(comment => {
-              const isCurrentUserComment = user?.id === comment.user_id;
-              return (
-                <Card key={comment.id} className={cn("flex flex-col", isCurrentUserComment ? 'bg-blue-50 dark:bg-blue-950 items-end' : '')}>
-                  <CardHeader className={cn("flex flex-row justify-between items-start p-4", isCurrentUserComment ? 'flex-row-reverse' : '')}>
-                    <div className={cn("flex items-center gap-3", isCurrentUserComment ? 'flex-row-reverse text-right' : '')}>
-                      <Avatar className="h-10 w-10"><AvatarImage src={comment.cliente?.avatar_url || ''} /><AvatarFallback>{getInitials(comment.cliente?.apelido)}</AvatarFallback></Avatar>
-                      <div>
-                        <p className="font-semibold">{comment.cliente?.apelido || comment.cliente?.nome || 'Anônimo'}</p>
-                        <p className="text-xs text-muted-foreground">{new Date(comment.created_at).toLocaleString('pt-BR')}</p>
-                      </div>
-                    </div>
-                    {isCurrentUserComment && (
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        onClick={() => {
-                          setItemToDelete('comment');
-                          setCommentToDeleteId(comment.id);
-                          setIsDeleteDialogOpen(true);
-                        }}
-                      ><Trash2 className="h-4 w-4 text-red-500" /></Button>
-                    )}
-                  </CardHeader>
-                  <CardContent className={cn("px-4 pb-4 whitespace-pre-wrap", isCurrentUserComment ? 'text-right' : '')}>
-                    {comment.content}
-                  </CardContent>
-                </Card>
-              );
-            })}
-            <div ref={commentsEndRef} />
-          </div>
-          <div className="p-4 border-t bg-gray-50 flex-shrink-0">
-            <form onSubmit={handleCreateComment} className="space-y-2">
-              <Textarea value={newComment} onChange={(e) => setNewComment(e.target.value)} placeholder="Escreva sua resposta..." rows={3} />
-              <Button type="submit" disabled={!newComment.trim()}>
-                <Send className="mr-2 h-4 w-4" /> Enviar
-              </Button>
-            </form>
-          </div>
-        </>
-      )}
-    </div>
-  );
-  
-  return (
-    <>
-      <CreateTopicDialogFree
-        isOpen={isCreateTopicDialogFreeOpen}
-        onClose={() => setIsCreateTopicDialogFreeOpen(false)}
-        onSuccess={() => {
-          fetchTopics();
-          setIsCreateTopicDialogFreeOpen(false);
-        }}
-      />
-      <EditTopicDialog
-        isOpen={isEditing}
-        onClose={() => setIsEditing(false)}
-        topic={selectedTopic}
-        onSuccess={() => {
-          if (topicId) fetchTopicDetail(topicId);
-          fetchTopics();
-        }}
-      />
-      {isMobile ? (
-        <div className="h-full flex flex-col">
-          {topicId ? (
-            renderTopicDetail()
-          ) : (
-            renderTopicList()
-          )}
-        </div>
-      ) : (
-        <div className="flex flex-col h-full">
-          <div className="flex-shrink-0 p-4 border-b flex justify-between items-center gap-4 bg-white">
-            <div className="relative w-full sm:w-64">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-              <Input placeholder="Buscar..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} className="pl-10" />
-            </div>
-            <div>
-              <Button onClick={handleAddTopicClick}>
-                Adicionar Tópico
-              </Button>
-            </div>
-          </div>
-          <ResizablePanelGroup direction="horizontal" className="flex-1">
-            <ResizablePanel defaultSize={30} minSize={25} maxSize={40}>
-              {renderTopicList()}
-            </ResizablePanel>
-            <ResizableHandle withHandle />
-            <ResizablePanel defaultSize={70}>
-              {renderTopicDetail()}
-            </ResizablePanel>
-          </ResizablePanelGroup>
-        </div>
-      )}
-
-      {/* Novo Dialog para avisar sobre o plano Pro */}
-      <Dialog open={isProPlanDialogOpen} onOpenChange={setIsProPlanDialogOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Funcionalidade Exclusiva</DialogTitle>
-            <DialogDescription>
-              Esta opção é somente para alunos **Pro**. Assine o plano Pro para ter acesso a este e outros recursos exclusivos.
-            </DialogDescription>
-          </DialogHeader>
-          <div className="flex justify-end space-x-2">
-            <Button variant="outline" onClick={() => setIsProPlanDialogOpen(false)}>Cancelar</Button>
-            <Button variant="default" onClick={() => {
-              navigate('/planos');
-              setIsProPlanDialogOpen(false);
-            }}>
-              Acessar Plano Pro
-            </Button>
-          </div>
-        </DialogContent>
-      </Dialog>
+      if (updateError) throw updateError;
       
-      <Dialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Excluir {itemToDelete === 'topic' ? 'Tópico' : 'Comentário'}</DialogTitle>
-            <DialogDescription>
-              Você tem certeza que deseja excluir este {itemToDelete}? Esta ação é irreversível.
-            </DialogDescription>
-          </DialogHeader>
-          <div className="flex justify-end space-x-2">
-            <Button variant="outline" onClick={() => setIsDeleteDialogOpen(false)}>Cancelar</Button>
-            <Button variant="destructive" onClick={handleDeleteConfirmation}>
-              Excluir
-            </Button>
-          </div>
-        </DialogContent>
-      </Dialog>
-    </>
+      showSuccess('Usuário atualizado com sucesso!');
+      resetForm();
+      setIsFormOpen(false);
+      fetchUsers();
+    } catch (error: any) {
+      showError(error.message || 'Erro ao salvar usuário.');
+      console.error('Erro detalhado:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const filteredUsers = useMemo(() => {
+    return users.filter(user => {
+      const lowerCaseSearch = searchTerm.toLowerCase();
+      const matchesSearch = searchTerm ? (
+        user.nome.toLowerCase().includes(lowerCaseSearch) ||
+        user.email.toLowerCase().includes(lowerCaseSearch) ||
+        user.apelido.toLowerCase().includes(lowerCaseSearch)
+      ) : true;
+
+      const matchesPermissao = filterPermissao !== 'all' ? user.nome_permissao === filterPermissao : true;
+      const matchesEmpresa = filterEmpresa !== 'all' ? user.cod_empresa === filterEmpresa : true;
+      const matchesBloqueado = filterBloqueado !== 'all' ? user.bloqueado === (filterBloqueado === 'true') : true;
+
+      return matchesSearch && matchesPermissao && matchesEmpresa && matchesBloqueado;
+    });
+  }, [users, searchTerm, filterPermissao, filterEmpresa, filterBloqueado]);
+
+  if (checkingPermissions) {
+    return <div className="flex items-center justify-center min-h-screen"><Loader2 className="h-8 w-8 animate-spin" /></div>;
+  }
+
+  if (!isAdmin) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <Card className="w-full max-w-md">
+          <CardHeader>
+            <CardTitle className="text-center text-destructive"><ShieldAlert className="h-12 w-12 mx-auto mb-4" />Acesso Negado</CardTitle>
+            <CardDescription className="text-center">Apenas administradores podem acessar esta página.</CardDescription>
+          </CardHeader>
+          <CardContent className="text-center">
+            <Button onClick={() => navigate('/dashboard')}>Voltar para o Dashboard</Button>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
+  return (
+    <div className="container max-w-7xl py-8">
+      <div className="flex items-center justify-between mb-6">
+        <h1 className="text-3xl font-bold">Gerenciar Usuários</h1>
+        <Dialog open={isFormOpen} onOpenChange={setIsFormOpen}>
+          <DialogTrigger asChild>
+            <Button onClick={resetForm}><PlusCircle className="mr-2 h-4 w-4" /> Adicionar Usuário</Button>
+          </DialogTrigger>
+          <DialogContent className="sm:max-w-[600px]">
+            {editMode ? (
+              <>
+                <DialogHeader>
+                  <DialogTitle>Editar Usuário</DialogTitle>
+                  <DialogDescription>Altere os dados do usuário.</DialogDescription>
+                </DialogHeader>
+                <form onSubmit={handleSubmit} className="space-y-6">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <Label htmlFor="email">Email *</Label>
+                      <Input id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required disabled />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="password">Senha</Label>
+                      <Input id="password" type="password" placeholder="Deixe em branco para não alterar" disabled />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="nome">Nome Completo</Label>
+                      <Input id="nome" value={nome} onChange={(e) => setNome(e.target.value)} placeholder="Nome do usuário" />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="apelido">Apelido</Label>
+                      <Input id="apelido" value={apelido} onChange={(e) => setApelido(e.target.value)} placeholder="Apelido no chat" />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="permissao_id">Permissão *</Label>
+                      <Select value={permissaoSelecionadaId} onValueChange={setPermissaoSelecionadaId}>
+                        <SelectTrigger><SelectValue placeholder="Selecione a permissão" /></SelectTrigger>
+                        <SelectContent>
+                          {permissoes.map(p => <SelectItem key={p.id} value={p.id}>{p.nome}</SelectItem>)}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="cod_empresa">Empresa</Label>
+                      <Select value={empresaSelecionadaId} onValueChange={setEmpresaSelecionadaId}>
+                        <SelectTrigger><SelectValue placeholder="Selecione a empresa" /></SelectTrigger>
+                        <SelectContent>
+                          {empresas.map(e => <SelectItem key={e.id} value={e.id}>{e.nome}</SelectItem>)}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="nivel_dificuldade">Nível de Dificuldade</Label>
+                      <Select value={nivelDificuldade} onValueChange={setNivelDificuldade}>
+                        <SelectTrigger><SelectValue placeholder="Nível de Dificuldade" /></SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="iniciante">Iniciante</SelectItem>
+                          <SelectItem value="intermediario">Intermediário</SelectItem>
+                          <SelectItem value="avancado">Avançado</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="flex items-center space-x-2">
+                      <Switch id="bloqueado" checked={bloqueado} onCheckedChange={setBloqueado} />
+                      <Label htmlFor="bloqueado">Usuário Bloqueado</Label>
+                    </div>
+                  </div>
+                  <Button type="submit" className="w-full" disabled={loading}>
+                    {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                    Salvar Alterações
+                  </Button>
+                </form>
+              </>
+            ) : (
+              <From_create_user onSuccess={fetchUsers} />
+            )}
+          </DialogContent>
+        </Dialog>
+      </div>
+      
+      <div className="space-y-4">
+        <div className="flex flex-col md:flex-row gap-4 items-center">
+          <Input
+            placeholder="Buscar por nome, email ou apelido..."
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            className="w-full md:w-auto flex-grow"
+          />
+          <Select value={filterPermissao} onValueChange={setFilterPermissao}>
+            <SelectTrigger className="w-full md:w-[180px]"><SelectValue placeholder="Filtrar por permissão" /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">Todas as Permissões</SelectItem>
+              {permissoes.map(p => <SelectItem key={p.id} value={p.nome}>{p.nome}</SelectItem>)}
+            </SelectContent>
+          </Select>
+          <Select value={filterEmpresa} onValueChange={setFilterEmpresa}>
+            <SelectTrigger className="w-full md:w-[180px]"><SelectValue placeholder="Filtrar por empresa" /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">Todas as Empresas</SelectItem>
+              {empresas.map(e => <SelectItem key={e.id} value={e.id}>{e.nome}</SelectItem>)}
+            </SelectContent>
+          </Select>
+          <Select value={filterBloqueado} onValueChange={setFilterBloqueado}>
+            <SelectTrigger className="w-full md:w-[180px]"><SelectValue placeholder="Filtrar por status" /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">Todos os Status</SelectItem>
+              <SelectItem value="true">Bloqueados</SelectItem>
+              <SelectItem value="false">Ativos</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+        <Card>
+          <CardContent className="p-0">
+            {loading ? (
+              <div className="flex justify-center items-center py-8"><Loader2 className="h-8 w-8 animate-spin" /></div>
+            ) : (
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Nome</TableHead>
+                    <TableHead>Email</TableHead>
+                    <TableHead>Permissão</TableHead>
+                    <TableHead>Empresa</TableHead>
+                    <TableHead>Bloqueado</TableHead>
+                    <TableHead className="text-right">Ações</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {filteredUsers.length > 0 ? filteredUsers.map((user) => (
+                    <TableRow key={user.id}>
+                      <TableCell className="font-medium">{user.nome || user.apelido || 'N/A'}</TableCell>
+                      <TableCell>{user.email}</TableCell>
+                      <TableCell>{user.nome_permissao}</TableCell>
+                      <TableCell>{user.nome_empresa || 'N/A'}</TableCell>
+                      <TableCell>{user.bloqueado ? 'Sim' : 'Não'}</TableCell>
+                      <TableCell className="text-right space-x-2">
+                        <Button variant="ghost" size="icon" onClick={() => handleEditClick(user)}>
+                          <Pencil className="h-4 w-4" />
+                        </Button>
+                        <Button variant="ghost" size="icon" onClick={() => handleDelete(user.id)}>
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </TableCell>
+                    </TableRow>
+                  )) : (
+                    <TableRow>
+                      <TableCell colSpan={6} className="text-center py-8 text-muted-foreground">Nenhum usuário encontrado.</TableCell>
+                    </TableRow>
+                  )}
+                </TableBody>
+              </Table>
+            )}
+          </CardContent>
+        </Card>
+      </div>
+    </div>
   );
 };
-export default ForumFree;
+
+export default UserCreate;

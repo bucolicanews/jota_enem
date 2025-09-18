@@ -21,7 +21,7 @@ import UserCreate from './pages/UserCreate';
 import UpdatePassword from './pages/UpdatePassword';
 import NotFound from './pages/NotFound';
 import ForumFree from './pages/ForumFree';
-import From_create_user from './pages/From_create_user';
+import From_create_user from './pages/Form_create_user';
 
 function App() {
   return (
@@ -137,7 +137,7 @@ function App() {
         <Route path="/admin/profiles" element={
           <MainLayout title="Admin - Perfis">
             <ProtectedRoute requiredPermission="Admin">
-              <AdminProfiles />
+              <Profile />
             </ProtectedRoute>
           </MainLayout>
         } />
@@ -145,6 +145,20 @@ function App() {
           <MainLayout title="Admin - Editar Perfil">
             <ProtectedRoute requiredPermission="Admin">
               <Profile />
+            </ProtectedRoute>
+          </MainLayout>
+        } />
+        <Route path="/admin/profilesAdmin" element={
+          <MainLayout title="Admin - Perfis">
+            <ProtectedRoute requiredPermission="Admin">
+              <AdminProfiles />
+            </ProtectedRoute>
+          </MainLayout>
+        } />
+        <Route path="/admin/profilesAdmin/:id" element={
+          <MainLayout title="Admin - Editar Perfil">
+            <ProtectedRoute requiredPermission="Admin">
+              <AdminProfiles />
             </ProtectedRoute>
           </MainLayout>
         } />

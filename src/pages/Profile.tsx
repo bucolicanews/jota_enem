@@ -10,6 +10,7 @@ import { showSuccess, showError } from '@/utils/toast';
 import { Pencil, Trash2, Loader2, Shield } from 'lucide-react';
 import type { User } from '@supabase/supabase-js';
 import { getPermissionStyle } from '@/utils/permissionStyles';
+import { getPermissaoUsuario } from '@/utils/permissions';
 
 const Profile = () => {
   const navigate = useNavigate();
@@ -34,13 +35,19 @@ const Profile = () => {
 
   useEffect(() => {
     const fetchProfile = async () => {
+      setLoading(true);
       const { data: { user: loggedInUser } } = await supabase.auth.getUser();
+
       if (!loggedInUser) {
         navigate('/login');
         return;
       }
       setUser(loggedInUser);
 
+      // Busque a permissão do usuário logado para decidir se ele pode editar
+      const loggedInUserPermission = await getPermissaoUsuario(loggedInUser.id);
+      
+      // Decidir qual perfil buscar: o próprio ou o da URL
       const profileIdToFetch = id || loggedInUser.id;
 
       try {
@@ -53,7 +60,8 @@ const Profile = () => {
         if (profileError) {
           console.error('Erro ao carregar perfil:', profileError);
           showError('Não foi possível carregar o perfil.');
-          setPermissaoNome('Usuário');
+          setPermissaoNome(loggedInUserPermission);
+          setLoading(false);
           return;
         }
 
@@ -62,15 +70,15 @@ const Profile = () => {
           setApelido(profile.apelido || '');
           setAvatarUrl(profile.avatar_url || '');
 
-          if (profile.permissao && profile.permissao.nome) {
+          // Se a página é de edição de outro usuário, a permissão exibida é a do perfil
+          if (id && profile.permissao && profile.permissao.nome) {
             setPermissaoNome(profile.permissao.nome);
           } else {
-            setPermissaoNome('Usuário');
+            setPermissaoNome(loggedInUserPermission);
           }
         }
       } catch (error) {
         console.error('Erro no fetch do perfil:', error);
-        setPermissaoNome('Usuário');
       } finally {
         setLoading(false);
       }
@@ -82,8 +90,6 @@ const Profile = () => {
   const handleUpdateProfile = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!user) return;
-
-    // Inicia o estado de carregamento do botão
     setLoading(true);
 
     const profileIdToUpdate = id || user.id;
@@ -99,7 +105,6 @@ const Profile = () => {
     } else {
       showSuccess('Perfil atualizado com sucesso!');
     }
-    // Desativa o estado de carregamento, independentemente do resultado
     setLoading(false);
   };
 
@@ -138,7 +143,6 @@ const Profile = () => {
       .getPublicUrl(filePath);
 
     const publicUrl = data.publicUrl;
-
     const profileIdToUpdate = id || user.id;
 
     const { error: updateError } = await supabase
@@ -170,7 +174,6 @@ const Profile = () => {
       showError('Erro ao deletar a foto.');
       return;
     }
-
     const profileIdToUpdate = id || user.id;
 
     const { error: updateError } = await supabase.from('cliente').update({ avatar_url: null }).eq('id', profileIdToUpdate);
@@ -183,8 +186,10 @@ const Profile = () => {
   };
 
   const permissionStyle = getPermissionStyle(permissaoNome);
+  const isMyProfile = !id || id === user?.id;
+  // Apenas edita se for o próprio perfil OU se o usuário logado for admin
+  const canEdit = isMyProfile || permissaoNome === 'Admin';
 
-  // Exibe a tela de carregamento completa apenas na primeira carga do componente
   if (loading && !nome && !apelido) {
     return (
       <div className="flex justify-center items-center min-h-screen">
@@ -192,8 +197,6 @@ const Profile = () => {
       </div>
     );
   }
-
-  const isMyProfile = !id || id === user?.id;
 
   return (
     <div className="flex justify-center">
@@ -210,12 +213,7 @@ const Profile = () => {
                 <AvatarImage src={avatarUrl} alt="Foto de perfil" />
                 <AvatarFallback>{getInitials(apelido || nome)}</AvatarFallback>
               </Avatar>
-              {uploading && (
-                <div className="absolute inset-0 bg-black bg-opacity-50 flex items-center justify-center rounded-full">
-                  <Loader2 className="h-8 w-8 text-white animate-spin" />
-                </div>
-              )}
-              {!uploading && isMyProfile && (
+              {!uploading && canEdit && (
                 <div className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-50 flex items-center justify-center gap-2 rounded-full transition-opacity duration-300">
                   <Button type="button" variant="ghost" size="icon" className="opacity-0 group-hover:opacity-100 rounded-full" onClick={() => fileInputRef.current?.click()}>
                     <Pencil className="h-5 w-5 text-white" />
@@ -246,13 +244,13 @@ const Profile = () => {
             </div>
             <div className="space-y-2">
               <Label htmlFor="nome">Nome Completa</Label>
-              <Input id="nome" type="text" value={nome} onChange={(e) => setNome(e.target.value)} placeholder="Seu nome completo" disabled={!isMyProfile}/>
+              <Input id="nome" type="text" value={nome} onChange={(e) => setNome(e.target.value)} placeholder="Seu nome completo" disabled={!canEdit}/>
             </div>
             <div className="space-y-2">
               <Label htmlFor="apelido">Apelido (para o chat)</Label>
-              <Input id="apelido" type="text" value={apelido} onChange={(e) => setApelido(e.target.value)} placeholder="Como você quer ser chamado no chat" disabled={!isMyProfile}/>
+              <Input id="apelido" type="text" value={apelido} onChange={(e) => setApelido(e.target.value)} placeholder="Como você quer ser chamado no chat" disabled={!canEdit}/>
             </div>
-            {isMyProfile && (
+            {canEdit && (
               <Button type="submit" className="w-full" disabled={loading}>
                 {loading ? (
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />

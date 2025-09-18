@@ -107,7 +107,7 @@ const Dashboard = () => {
         {/* ========================================= */}
         {userPermissions?.isFree && (
           <Link to="/forumfree" className="transform hover:-translate-y-1 transition-transform duration-300">
-            <Card className="bg-gray-100 hover:bg-red-200 h-full hover:shadow-xl transition-shadow duration-300">
+            <Card className="bg-green-100 hover:bg-red-200 h-full hover:shadow-xl transition-shadow duration-300">
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                 <CardTitle className="text-base font-semibold">Fórum</CardTitle>
                 <MessageCircle className="h-5 w-5 text-orange-500" />
@@ -127,7 +127,7 @@ const Dashboard = () => {
         {userPermissions?.isPro && (
           <>
              <Link to="/forum" className="transform hover:-translate-y-1 transition-transform duration-300">
-            <Card className="bg-gray-100 hover:bg-red-200 h-full hover:shadow-xl transition-shadow duration-300">
+            <Card className="bg-indigo-100 hover:bg-red-200 h-full hover:shadow-xl transition-shadow duration-300">
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                 <CardTitle className="text-base font-semibold">Fórum</CardTitle>
                 <MessageCircle className="h-5 w-5 text-orange-500" />
@@ -227,7 +227,7 @@ const Dashboard = () => {
               </CardContent>
             </Card>
           </Link>
-            <Link to="/admin/profiles" className="transform hover:-translate-y-1 transition-transform duration-300">
+            <Link to="/admin/profilesAdmin" className="transform hover:-translate-y-1 transition-transform duration-300">
               <Card className="bg-amber-100 hover:bg-red-200 h-full hover:shadow-xl transition-shadow duration-300">
                 <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                   <CardTitle className="text-base font-semibold">Atualizar Perfis dos Usuários</CardTitle>
