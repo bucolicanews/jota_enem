@@ -98,6 +98,11 @@ isPro,
 isFree,
 };
 };
+
+export const requireFree=async(userId:string):Promise<boolean>=>{
+const permissions=await checkUserPermissions(userId);
+return permissions.isFree;
+};
 export const requireAdmin=async(userId:string):Promise<boolean>=>{
 const permissions=await checkUserPermissions(userId);
 return permissions.isAdmin;

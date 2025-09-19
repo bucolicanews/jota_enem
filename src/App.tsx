@@ -83,13 +83,7 @@ function App() {
             </ProtectedRoute>
           </MainLayout>
         } />
-        <Route path="/forumfree/:topicId" element={
-          <MainLayout title="Fórum" useContainer={false}>
-            <ProtectedRoute>
-              <ForumFree />
-            </ProtectedRoute>
-          </MainLayout>
-        } />
+
         <Route path="/chat" element={
           <MainLayout title="Chat da Turma" useContainer={false}>
             <ProtectedRoute>
