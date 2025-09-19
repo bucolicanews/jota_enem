@@ -192,12 +192,12 @@ const Dashboard = () => {
             <Link to="/admin/news" className="transform hover:-translate-y-1 transition-transform duration-300">
             <Card className="bg-purple-100 hover:bg-red-200 h-full hover:shadow-xl transition-shadow duration-300">
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-base font-semibold">Prof. Video e Notícias</CardTitle>
+                  <CardTitle className="text-base font-semibold">Meus Vídeos e Notícias</CardTitle>
                 <Newspaper className="h-5 w-5 text-red-600" />
               </CardHeader>
               <CardContent>
                 <p className="text-sm text-muted-foreground">
-                  Gerenciar notícias e vídeos do ENEM.
+                    Gerenciar seus vídeos e notícias do ENEM.
                 </p>
               </CardContent>
             </Card>
@@ -217,7 +217,7 @@ const Dashboard = () => {
              <Link to="/admin/newsAdmin" className="transform hover:-translate-y-1 transition-transform duration-300">
             <Card className="bg-amber-100 hover:bg-red-200 h-full hover:shadow-xl transition-shadow duration-300">
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-base font-semibold">Vídeos e Notícias</CardTitle>
+                  <CardTitle className="text-base font-semibold">Gerenciar Videos e Notícias</CardTitle>
                 <Newspaper className="h-5 w-5 text-red-600" />
               </CardHeader>
               <CardContent>
