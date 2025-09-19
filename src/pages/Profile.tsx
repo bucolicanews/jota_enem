@@ -284,7 +284,7 @@ const Profile = () => {
               <Input id="email" type="email" value={user?.email || ''} disabled />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="nome">Nome Completa</Label>
+              <Label htmlFor="nome">Nome Completo</Label>
               <Input id="nome" type="text" value={nome} onChange={(e) => setNome(e.target.value)} placeholder="Seu nome completo" disabled={!canEdit} />
             </div>
             <div className="space-y-2">
@@ -293,39 +293,6 @@ const Profile = () => {
             </div>
 
             {/* Campos adicionais */}
-            <div className="space-y-2">
-              <Label htmlFor="permissao_id">Permissão</Label>
-              <Select value={permissaoSelecionadaId} onValueChange={setPermissaoSelecionadaId} disabled={!canEdit}>
-                <SelectTrigger><SelectValue placeholder="Selecione a permissão" /></SelectTrigger>
-                <SelectContent>
-                  {permissoes.map(p => <SelectItem key={p.id} value={p.id}>{p.nome}</SelectItem>)}
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="cod_empresa">Empresa</Label>
-              <Select value={empresaSelecionadaId} onValueChange={setEmpresaSelecionadaId} disabled={!canEdit}>
-                <SelectTrigger><SelectValue placeholder="Selecione a empresa" /></SelectTrigger>
-                <SelectContent>
-                  {empresas.map(e => <SelectItem key={e.id} value={e.id}>{e.nome}</SelectItem>)}
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="nivel_dificuldade">Nível de Dificuldade</Label>
-              <Select value={nivelDificuldade} onValueChange={setNivelDificuldade} disabled={!canEdit}>
-                <SelectTrigger><SelectValue placeholder="Nível de Dificuldade" /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="iniciante">Iniciante</SelectItem>
-                  <SelectItem value="intermediario">Intermediário</SelectItem>
-                  <SelectItem value="avancado">Avançado</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="flex items-center space-x-2">
-              <Switch id="bloqueado" checked={bloqueado} onCheckedChange={setBloqueado} disabled={!canEdit} />
-              <Label htmlFor="bloqueado">Usuário Bloqueado</Label>
-            </div>
 
             {canEdit && (
               <Button type="submit" className="w-full" disabled={loading}>

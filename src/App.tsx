@@ -13,7 +13,7 @@ import Forum from './pages/Forum';
 import News from './pages/News';
 import AdminNews from './pages/AdminNews';
 import AdminNewsAdmin from './pages/AdminNewsAdmin';
-import AdminProfiles from './pages/AdminProfiles';
+import ProfileFormAdmin from './pages/ProfileFormAdmin';
 import AdminRedefinirSenha from './pages/AdminRedefinirSenha';
 import AdminCompanies from './pages/AdminCompanies';
 import AdminPermissoes from './pages/AdminPermissoes';
@@ -148,17 +148,17 @@ function App() {
             </ProtectedRoute>
           </MainLayout>
         } />
-        <Route path="/admin/profilesAdmin" element={
+        <Route path="/admin/ProfileFormAdmin" element={
           <MainLayout title="Admin - Perfis">
             <ProtectedRoute requiredPermission="Admin">
-              <AdminProfiles />
+              <ProfileFormAdmin />
             </ProtectedRoute>
           </MainLayout>
         } />
-        <Route path="/admin/profilesAdmin/:id" element={
+        <Route path="/admin/ProfileFormAdmin/:id" element={
           <MainLayout title="Admin - Editar Perfil">
             <ProtectedRoute requiredPermission="Admin">
-              <AdminProfiles />
+              <ProfileFormAdmin />
             </ProtectedRoute>
           </MainLayout>
         } />
