@@ -29,9 +29,8 @@ function App() {
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/login" element={<Login />} />
-        <Route path="/reset-password" element={<UpdatePassword />} />
-        
-        <Route path="/dashboard" element={
+        <Route path="/update-password" element={<UpdatePassword />} />
+           <Route path="/dashboard" element={
           <MainLayout title="Dashboard">
             <ProtectedRoute>
               <Dashboard />
